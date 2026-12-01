@@ -1,0 +1,119 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  defaultRangeExtractor,
+  useWindowVirtualizer,
+} from "@tanstack/react-virtual";
+import { CardTile } from "./card-tile";
+import type { CardSummary } from "./catalog-client";
+
+function subscribe(callback: () => void) {
+  window.addEventListener("resize", callback);
+  return () => window.removeEventListener("resize", callback);
+}
+export function CardGrid({
+  cards,
+  search,
+  hasNextPage,
+  fetchNextPage,
+  onOpen,
+}: {
+  cards: CardSummary[];
+  search: string;
+  hasNextPage: boolean;
+  fetchNextPage: () => void;
+  onOpen: (id: string) => void;
+}) {
+  const width = useSyncExternalStore(
+    subscribe,
+    () => window.innerWidth,
+    () => 375,
+  );
+  const columns = width >= 1280 ? 6 : width >= 1024 ? 4 : width >= 640 ? 3 : 2;
+  const ref = useRef<HTMLDivElement>(null);
+  const [metrics, setMetrics] = useState({ width: 600, top: 0 });
+  const [focusedRow, setFocusedRow] = useState<number>();
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => {
+      const rect = node.getBoundingClientRect();
+      setMetrics((previous) =>
+        previous.width === rect.width &&
+        previous.top === rect.top + window.scrollY
+          ? previous
+          : { width: rect.width, top: rect.top + window.scrollY },
+      );
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const rows = Math.ceil(cards.length / columns);
+  // Include one retained row so virtualization never unmounts the keyboard's focused Card.
+  const virtualizer = useWindowVirtualizer({
+    count: rows,
+    estimateSize: () =>
+      (((metrics.width - (columns - 1) * 16) / columns - 22) * 88) / 63 + 150,
+    overscan: 3,
+    scrollMargin: metrics.top,
+    rangeExtractor: (range) =>
+      [
+        ...new Set([
+          ...defaultRangeExtractor(range),
+          ...(focusedRow !== undefined && focusedRow < rows
+            ? [focusedRow]
+            : []),
+        ]),
+      ].sort((a, b) => a - b),
+  });
+  const virtualRows = virtualizer.getVirtualItems();
+  const lastRow = virtualRows.at(-1)?.index;
+  useEffect(() => {
+    if (hasNextPage && (lastRow === undefined || lastRow >= rows - 3))
+      fetchNextPage();
+  }, [lastRow, rows, hasNextPage, fetchNextPage]);
+  return (
+    <div
+      ref={ref}
+      role="list"
+      aria-label="Cards"
+      className="relative mt-6"
+      style={{ height: virtualizer.getTotalSize() }}
+    >
+      {virtualRows.map((row) => (
+        <div
+          key={row.key}
+          data-index={row.index}
+          ref={virtualizer.measureElement}
+          role="presentation"
+          className="catalog-grid-row absolute left-0 top-0 w-full"
+          style={
+            {
+              "--catalog-columns": columns,
+              transform: `translateY(${row.start - metrics.top}px)`,
+            } as React.CSSProperties
+          }
+        >
+          {cards
+            .slice(row.index * columns, (row.index + 1) * columns)
+            .map((card, index) => (
+              <div
+                role="listitem"
+                key={card.id}
+                aria-posinset={row.index * columns + index + 1}
+                aria-setsize={hasNextPage ? -1 : cards.length}
+                onFocusCapture={() => setFocusedRow(row.index)}
+              >
+                <CardTile card={card} search={search} onOpen={onOpen} />
+              </div>
+            ))}
+        </div>
+      ))}
+    </div>
+  );
+}

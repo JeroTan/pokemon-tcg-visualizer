@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   HashRouter,
   Navigate,
@@ -15,6 +15,20 @@ import { PlaceholderPage } from "@/features/shell/placeholder-page";
 import { DecksPage } from "@/features/decks/decks-page";
 import { DeckEditor } from "@/features/decks/deck-editor";
 import { StyleguidePage } from "@/features/styleguide/styleguide-page";
+
+// Inventory integration: independent of the Decks routes and storage schema.
+import { CatalogQueryProvider } from "@/features/catalog/catalog-cache";
+import { CatalogSkeleton } from "@/features/catalog/catalog-loading";
+const InventoryPage = lazy(() => import("@/features/catalog/inventory-page"));
+const CardDetail = lazy(() => import("@/features/catalog/card-detail"));
+
+export function App() {
+  return (
+    <CatalogQueryProvider>
+      <AppContent />
+    </CatalogQueryProvider>
+  );
+}
 
 function RouteTitle() {
   const { pathname } = useLocation();
@@ -33,7 +47,7 @@ function RouteTitle() {
   return null;
 }
 
-export function App() {
+function AppContent() {
   const [active, setActive] = useState<Profile>();
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
@@ -114,10 +128,25 @@ export function App() {
               element={<AppShell active={active} onActiveChange={setActive} />}
             >
               <Route index element={<Navigate to="/inventory" replace />} />
+              {/* Inventory routes stay in one block for the parallel Decks slice. */}
               <Route
                 path="inventory"
-                element={<PlaceholderPage page="inventory" />}
-              />
+                element={
+                  <Suspense fallback={<CatalogSkeleton />}>
+                    <InventoryPage />
+                  </Suspense>
+                }
+              >
+                <Route
+                  path="card/:id"
+                  element={
+                    <Suspense fallback={<CatalogSkeleton />}>
+                      <CardDetail />
+                    </Suspense>
+                  }
+                />
+              </Route>
+              {/* End Inventory routes. */}
               {/* Deck management routes (issue #4). */}
               <Route path="decks" element={<DecksPage active={active} />} />
               <Route

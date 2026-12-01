@@ -1,0 +1,40 @@
+[
+  {
+    "id": "base1",
+    "name": "Base Set",
+    "logo": "https://assets.tcgdex.net/en/base/base1/logo",
+    "cardCount": {
+      "total": 102,
+      "official": 102
+    }
+  },
+  {
+    "id": "swsh2",
+    "name": "Rebel Clash",
+    "logo": "https://assets.tcgdex.net/en/swsh/swsh2/logo",
+    "symbol": "https://assets.tcgdex.net/univ/swsh/swsh2/symbol",
+    "cardCount": {
+      "total": 209,
+      "official": 192
+    }
+  },
+  {
+    "id": "A1",
+    "name": "Genetic Apex",
+    "logo": "https://assets.tcgdex.net/en/tcgp/A1/logo",
+    "symbol": "https://assets.tcgdex.net/univ/tcgp/A1/symbol",
+    "cardCount": {
+      "total": 286,
+      "official": 226
+    }
+  },
+  {
+    "id": "P-A",
+    "name": "Promos-A",
+    "logo": "https://assets.tcgdex.net/en/tcgp/P-A/logo",
+    "cardCount": {
+      "total": 100,
+      "official": 0
+    }
+  }
+]
