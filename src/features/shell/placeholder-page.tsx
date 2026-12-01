@@ -1,13 +1,13 @@
-import { BookOpenText, Cards, Sparkle, Stack } from "@phosphor-icons/react";
+import { Archive, BookOpenText, Sparkle, Stack } from "@phosphor-icons/react";
 
 const pages = {
   inventory: {
     title: "Inventory",
-    eyebrow: "The Catalog, at your fingertips",
-    heading: "A whole world of Cards.",
+    eyebrow: "Your Cards, under your Profile",
+    heading: "Inventory is coming",
     description:
-      "The Catalog is coming soon. This is where you’ll discover Cards and find your next favourite.",
-    icon: Cards,
+      "The Cards you own will live here. Explore All Cards to find your next favourite.",
+    icon: Archive,
     color: "bg-blue-100",
     sticker: "Coming soon",
   },

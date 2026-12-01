@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { BookOpenText, Cards, List, Stack } from "@phosphor-icons/react";
+import { Archive, BookOpenText, Cards, List, Stack } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +15,8 @@ import { profileStore } from "@/features/profiles/profile-store";
 import { cn } from "@/lib/utils";
 
 const sections = [
-  { path: "/inventory", name: "Inventory", icon: Cards },
+  { path: "/inventory", name: "Inventory", icon: Archive },
+  { path: "/cards", name: "All Cards", icon: Cards },
   { path: "/decks", name: "Decks", icon: Stack },
   { path: "/how-to", name: "How to", icon: BookOpenText },
 ];

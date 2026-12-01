@@ -77,7 +77,7 @@ export function CardTile({
     <div className="catalog-tile">
       <Link
         data-card-id={card.id}
-        to={`/inventory/card/${encodeURIComponent(card.id)}${search}`}
+        to={`/cards/card/${encodeURIComponent(card.id)}${search}`}
         state={{ catalogOrigin: true }}
         onClick={() => onOpen(card.id)}
         aria-label={`${card.name}, ${card.setId} ${card.number}`}

@@ -8,7 +8,7 @@ import pocketCards from "../src/features/catalog/fixtures/pocket-cards.json" wit
 import sets from "../src/features/catalog/fixtures/sets.json" with { type: "json" };
 
 async function start(page: Page) {
-  await page.goto("./#/inventory");
+  await page.goto("./#/cards");
   await page
     .getByRole("textbox", { name: "Profile name (required)" })
     .fill("Ash");
@@ -16,7 +16,7 @@ async function start(page: Page) {
     .getByRole("button", { name: "Create profile", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Inventory", exact: true }),
+    page.getByRole("heading", { level: 1, name: "All Cards", exact: true }),
   ).toBeVisible();
 }
 async function mockCatalog(page: Page, requests: URL[]) {
@@ -68,7 +68,7 @@ async function mockCatalog(page: Page, requests: URL[]) {
   });
 }
 
-test("server paging stays bounded and search → detail → Back keeps scroll and filters", async ({
+test("server paging stays bounded and All Cards → Card page → Back keeps scroll and filters", async ({
   page,
 }, testInfo) => {
   const requests: URL[] = [];
@@ -100,6 +100,26 @@ test("server paging stays bounded and search → detail → Back keeps scroll an
     )
     .toBeGreaterThanOrEqual(21);
   expect(await page.getByRole("listitem").count()).toBeLessThan(100);
+  // Return to a deep virtual row after the full Card page has unmounted the grid.
+  const deepName = await page
+    .getByRole("list", { name: "Cards" })
+    .getByRole("link")
+    .last()
+    .getAttribute("aria-label");
+  const deepCard = page.getByRole("link", { name: deepName!, exact: true });
+  await deepCard.scrollIntoViewIfNeeded();
+  const deepY = await page.evaluate(() => window.scrollY);
+  await deepCard.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Charizard", exact: true }),
+  ).toBeFocused();
+  await page.goBack();
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(deepY, -1);
+  await expect(
+    page.getByRole("link", { name: deepName!, exact: true }),
+  ).toBeFocused();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page
     .getByRole("searchbox", { name: "Card Name" })
@@ -115,10 +135,10 @@ test("server paging stays bounded and search → detail → Back keeps scroll an
     exact: true,
   });
   await card.click();
-  const dialog = page.getByRole("dialog", {
-    name: "Boss's Orders",
-    exact: true,
-  });
+  const dialog = page.getByRole("main");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Boss's Orders", exact: true }),
+  ).toBeFocused();
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Standard: Not legal");
   await expect(dialog).toContainText("Expanded: Legal");
@@ -128,7 +148,9 @@ test("server paging stays bounded and search → detail → Back keeps scroll an
     animations: "disabled",
   });
   await page.goBack();
-  await expect(dialog).not.toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "All Cards", exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveValue("Boss's Orders");
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
@@ -151,10 +173,71 @@ test("server paging stays bounded and search → detail → Back keeps scroll an
       ),
   ).toBe(true);
   await page.screenshot({
-    path: testInfo.outputPath("inventory-desktop.png"),
+    path: testInfo.outputPath("all-cards-desktop.png"),
     animations: "disabled",
   });
   expect(errors).toEqual([]);
+});
+
+test("All Cards → Card page → breadcrumb back filters by Set and keeps the sidebar active", async ({
+  page,
+}) => {
+  const requests: URL[] = [];
+  await mockCatalog(page, requests);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await start(page);
+  const navigation = page.getByRole("navigation", { name: "Main" });
+  await expect(navigation.getByRole("link")).toHaveText([
+    "Inventory",
+    "All Cards",
+    "Decks",
+    "How to",
+  ]);
+  await navigation
+    .getByRole("link", { name: "Inventory", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Inventory is coming" }),
+  ).toBeVisible();
+  await expect(
+    navigation.getByRole("link", { name: "Inventory", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.goto("./#/inventory?name=Boss%27s+Orders&type=Fire&type=Water");
+  await expect(page).toHaveURL(
+    /#\/cards\?name=Boss%27s\+Orders&type=Fire&type=Water$/,
+  );
+  await expect(page.getByRole("searchbox")).toHaveValue("Boss's Orders");
+  await page
+    .getByRole("list", { name: "Cards" })
+    .getByRole("link")
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Boss's Orders", exact: true }),
+  ).toBeFocused();
+  await expect(
+    navigation.getByRole("link", { name: "All Cards", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(trail.locator("[aria-current=page]")).toHaveText(
+    "Boss's Orders",
+  );
+  const set = trail.getByRole("link", { name: "swsh4.5", exact: true });
+  await set.focus();
+  await set.press("Enter");
+  await expect(page).toHaveURL(/#\/cards\?set=swsh4.5$/);
+  await expect
+    .poll(() =>
+      requests.some((url) => url.searchParams.get("set.id") === "eq:swsh4.5"),
+    )
+    .toBe(true);
+  await page
+    .getByRole("list", { name: "Cards" })
+    .getByRole("link")
+    .first()
+    .click();
+  await trail.getByRole("link", { name: "All Cards", exact: true }).click();
+  await expect(page).toHaveURL(/#\/cards$/);
 });
 
 test("mobile filters, missing images and encoded detail deep links survive refresh", async ({
@@ -183,15 +266,24 @@ test("mobile filters, missing images and encoded detail deep links survive refre
     ),
   ).toBe(true);
   await page.screenshot({
-    path: testInfo.outputPath("inventory-mobile.png"),
+    path: testInfo.outputPath("all-cards-mobile.png"),
     animations: "disabled",
   });
   await page.goto("./#/inventory/card/exu-%253F?category=Pokemon&type=Psychic");
   await expect(
-    page.getByRole("dialog", { name: "Unown", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Unown", exact: true }),
   ).toBeVisible();
+  await expect(page).toHaveURL(
+    /#\/cards\/card\/exu-%253F\?category=Pokemon&type=Psychic$/,
+  );
   await page.reload();
-  const detail = page.getByRole("dialog", { name: "Unown", exact: true });
+  const detail = page.getByRole("main");
+  await expect(page).toHaveTitle("Unown · exu ? | Poké·TCG Visualizer");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Unown", exact: true }),
+  ).toBeFocused();
+  await expect(detail.locator("dl")).toContainText("Number?");
+  await expect(detail).not.toContainText("%3F");
   await expect(detail).toContainText("Image unavailable");
   await expect(detail).toContainText("Psychic");
   expect(
@@ -203,8 +295,11 @@ test("mobile filters, missing images and encoded detail deep links survive refre
     path: testInfo.outputPath("detail-mobile.png"),
     animations: "disabled",
   });
-  await page.getByRole("button", { name: "Close dialog" }).click();
-  await expect(page).toHaveURL(/#\/inventory\?category=Pokemon&type=Psychic$/);
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Unseen Forces Unown Collection", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#\/cards\?set=exu$/);
 });
 
 test("Pocket-only pages continue, and an empty search and failed request offer recovery", async ({
@@ -246,7 +341,7 @@ test("Pocket-only pages continue, and an empty search and failed request offer r
   ).toBeVisible();
 });
 
-test("Inventory adds two Boss's Orders printings, zero removes one, and reload keeps the Deck summary", async ({
+test("All Cards adds two Boss's Orders printings, zero removes one, and reload keeps the Deck summary", async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -264,7 +359,7 @@ test("Inventory adds two Boss's Orders printings, zero removes one, and reload k
     .getByRole("button", { name: /Add Boss.*to deck/ });
   await tileAdd.focus();
   await tileAdd.press("Enter");
-  let detail = page.getByRole("dialog", { name: "Boss's Orders", exact: true });
+  const detail = page.getByRole("main");
   await detail
     .getByRole("button", { name: "Create deck", exact: true })
     .click();
@@ -289,17 +384,19 @@ test("Inventory adds two Boss's Orders printings, zero removes one, and reload k
     path: testInfo.outputPath("add-to-deck-desktop.png"),
     animations: "disabled",
   });
-  await page.keyboard.press("Escape");
+  await page.goBack();
   await expect(tileAdd).toBeFocused();
   await tiles.nth(1).getByRole("link").click();
-  detail = page.getByRole("dialog", { name: "Boss's Orders", exact: true });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Boss's Orders", exact: true }),
+  ).toBeVisible();
   await detail
     .getByRole("button", { name: "Add to deck", exact: true })
     .click();
   await expect(
     detail.getByRole("status").filter({ hasText: "Added" }),
   ).toContainText("Added 1 × Boss's Orders to Lugia Box.");
-  await page.keyboard.press("Escape");
+  await page.goBack();
   await page.getByRole("link", { name: "Decks", exact: true }).click();
   await page.getByRole("link", { name: /Lugia Box/ }).click();
   await expect(page.getByText("5/60", { exact: false })).toBeVisible();

@@ -16,11 +16,12 @@ import { DecksPage } from "@/features/decks/decks-page";
 import { DeckEditor } from "@/features/decks/deck-editor";
 import { StyleguidePage } from "@/features/styleguide/styleguide-page";
 
-// Inventory integration: independent of the Decks routes and storage schema.
+// Catalog routes stay independent of the Decks routes and storage schema.
 import { CatalogQueryProvider } from "@/features/catalog/catalog-cache";
 import { CatalogSkeleton } from "@/features/catalog/catalog-loading";
-const InventoryPage = lazy(() => import("@/features/catalog/inventory-page"));
-const CardDetail = lazy(() => import("@/features/catalog/card-detail"));
+import { InventoryEntry } from "@/features/catalog/inventory-entry";
+const AllCardsPage = lazy(() => import("@/features/catalog/all-cards-page"));
+const CardPage = lazy(() => import("@/features/catalog/card-page"));
 
 export function App() {
   return (
@@ -37,11 +38,13 @@ function RouteTitle() {
       (
         {
           "/inventory": "Inventory",
+          "/cards": "All Cards",
           "/decks": "Decks",
           "/how-to": "How to",
           "/styleguide": "Styleguide",
         } as Record<string, string>
-      )[pathname] ?? "Inventory";
+      )[pathname] ??
+      (pathname.startsWith("/cards/card/") ? "Card" : "Inventory");
     document.title = `${title} | Poké·TCG Visualizer`;
   }, [pathname]);
   return null;
@@ -128,25 +131,26 @@ function AppContent() {
               element={<AppShell active={active} onActiveChange={setActive} />}
             >
               <Route index element={<Navigate to="/inventory" replace />} />
-              {/* Inventory routes stay in one block for the parallel Decks slice. */}
+              {/* Catalog and legacy Inventory routes (issue #12). */}
+              <Route path="inventory" element={<InventoryEntry />} />
+              <Route path="inventory/card/:id" element={<InventoryEntry />} />
               <Route
-                path="inventory"
+                path="cards"
                 element={
                   <Suspense fallback={<CatalogSkeleton />}>
-                    <InventoryPage />
+                    <AllCardsPage />
                   </Suspense>
                 }
-              >
-                <Route
-                  path="card/:id"
-                  element={
-                    <Suspense fallback={<CatalogSkeleton />}>
-                      <CardDetail profileId={active.id} />
-                    </Suspense>
-                  }
-                />
-              </Route>
-              {/* End Inventory routes. */}
+              />
+              <Route
+                path="cards/card/:id"
+                element={
+                  <Suspense fallback={<CatalogSkeleton />}>
+                    <CardPage profileId={active.id} />
+                  </Suspense>
+                }
+              />
+              {/* End Catalog routes. */}
               {/* Deck management routes (issue #4). */}
               <Route path="decks" element={<DecksPage active={active} />} />
               <Route
