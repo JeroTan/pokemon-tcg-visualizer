@@ -46,3 +46,9 @@
     justify-self: end;
   }
 }
+
+/* Ownership affects official artwork only, never the frame, text or Type chips. */
+.card-image-not-owned {
+  filter: grayscale(1);
+  opacity: .6;
+}

@@ -1,6 +1,6 @@
 import Dexie from "dexie";
 
-/** Both stores must open the same versioned schema, including existing v1 data. */
+/** Every store opens the same schema, preserving existing Profile and Deck data. */
 export function createDatabase(name = "pokemon-tcg-visualizer") {
   const db = new Dexie(name);
   db.version(1).stores({ profiles: "id, name, createdAt", settings: "key" });
@@ -8,6 +8,12 @@ export function createDatabase(name = "pokemon-tcg-visualizer") {
     profiles: "id, name, createdAt",
     settings: "key",
     decks: "id, profileId",
+  });
+  db.version(3).stores({
+    profiles: "id, name, createdAt",
+    settings: "key",
+    decks: "id, profileId",
+    inventory: "[profileId+cardId], profileId",
   });
   return db;
 }

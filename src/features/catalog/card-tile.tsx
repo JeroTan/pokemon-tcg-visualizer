@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cards, Plus } from "@phosphor-icons/react";
+import { Archive, Cards, Circle, Plus } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { IconButton } from "@/components/ui/button";
@@ -10,10 +10,12 @@ export function CardImage({
   card,
   detail = false,
   compact = false,
+  notOwned = false,
 }: {
   card: CardSummary;
   detail?: boolean;
   compact?: boolean;
+  notOwned?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -27,7 +29,7 @@ export function CardImage({
           loading={detail ? "eager" : "lazy"}
           fetchPriority={detail ? "high" : undefined}
           decoding="async"
-          className="h-full w-full object-contain"
+          className={`h-full w-full object-contain${notOwned ? " card-image-not-owned" : ""}`}
           onError={() => setFailed(true)}
         />
       ) : (
@@ -65,8 +67,10 @@ export function CardTile({
   search,
   onOpen,
   onAdd,
+  ownedQuantity,
 }: {
   card: CardSummary;
+  ownedQuantity?: number;
   search: string;
   onOpen: (id: string) => void;
   onAdd?: (id: string) => void;
@@ -83,7 +87,7 @@ export function CardTile({
         aria-label={`${card.name}, ${card.setId} ${card.number}`}
         className="brutal-press block rounded-panel border border-ink bg-surface p-2"
       >
-        <CardImage key={card.id} card={card} />
+        <CardImage key={card.id} card={card} notOwned={ownedQuantity === 0} />
         <div className="space-y-2 px-1 pb-1 pt-3">
           <p className="catalog-card-name font-bold leading-snug">
             {card.name}
@@ -91,6 +95,18 @@ export function CardTile({
           <p className="break-words text-label tabular-nums text-ink-muted">
             {card.setId.toUpperCase()} · {card.number}
           </p>
+          {ownedQuantity !== undefined && (
+            <span
+              className={`inline-flex flex-wrap items-center gap-1 rounded-pill border-2 px-2 py-1 text-label font-bold ${ownedQuantity > 0 ? "bg-blue-200" : "bg-bg-subtle"}`}
+            >
+              {ownedQuantity > 0 ? (
+                <Archive size={20} aria-hidden="true" />
+              ) : (
+                <Circle size={20} aria-hidden="true" />
+              )}
+              {ownedQuantity > 0 ? `OWNED · ${ownedQuantity}` : "NOT OWNED"}
+            </span>
+          )}
           {detail.data && <TypeChips types={detail.data.types} />}
         </div>
       </Link>

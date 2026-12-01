@@ -402,7 +402,7 @@ test("All Cards adds two Boss's Orders printings, zero removes one, and reload k
     .getByRole("button", { name: "Create deck", exact: true })
     .click();
   await expect(create).not.toBeVisible();
-  const qty = detail.getByRole("spinbutton");
+  const qty = detail.getByRole("spinbutton", { name: /Quantity/ });
   await qty.fill("4");
   await qty.press("Tab");
   await detail
@@ -462,4 +462,106 @@ test("All Cards adds two Boss's Orders printings, zero removes one, and reload k
   await expect(page.getByText("1/60", { exact: false })).toBeVisible();
   await expect(page.getByRole("spinbutton")).toHaveValue("1");
   await expect(summary.locator("dl")).toContainText("Trainer1");
+});
+
+test("ownership greys only art, view mode resets, and I own 2 persists and stays isolated per Profile", async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockCatalog(page, []);
+  // Keep image elements available so computed ownership treatment is observable.
+  await page.route("https://assets.tcgdex.net/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><rect width="630" height="880" fill="blue"/></svg>',
+    }),
+  );
+  await start(page);
+  await page
+    .getByRole("searchbox", { name: "Card Name" })
+    .fill("Boss's Orders");
+  const tile = page.getByRole("link", {
+    name: "Boss's Orders, me01 114",
+    exact: true,
+  });
+  await expect(tile.getByText("NOT OWNED", { exact: true })).toBeVisible();
+  await expect(tile.getByRole("img")).toHaveCSS("filter", "grayscale(1)");
+  await expect(tile.getByRole("img")).toHaveCSS("opacity", "0.6");
+  await expect(tile).toHaveCSS("filter", "none");
+  await tile.click();
+  const main = page.getByRole("main");
+  const image = main.getByRole("img");
+  const toggle = main.getByRole("button", { name: "Show in colour" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(image).toHaveCSS("filter", "grayscale(1)");
+  await toggle.focus();
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(image).toHaveCSS("filter", "none");
+  await expect(main.getByRole("spinbutton", { name: "I own" })).toHaveValue(
+    "0",
+  );
+  await page.goBack();
+  await expect(tile.getByText("NOT OWNED", { exact: true })).toBeVisible();
+  await tile.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  const quantity = main.getByRole("spinbutton", { name: "I own" });
+  await quantity.fill("2");
+  await quantity.press("Enter");
+  await expect(
+    main.getByRole("status").filter({ hasText: "Saved:" }),
+  ).toContainText("Saved: you own 2 copies of Boss's Orders.");
+  await expect(toggle).toHaveCount(0);
+  await expect(image).toHaveCSS("filter", "none");
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`ownership-detail-${width}.png`),
+      fullPage: true,
+      animations: "disabled",
+    });
+  }
+  await page.goBack();
+  await expect(tile.getByText("OWNED · 2", { exact: true })).toBeVisible();
+  await expect(tile.getByRole("img")).toHaveCSS("filter", "none");
+  await expect(tile.getByRole("img")).toHaveCSS("opacity", "1");
+  await page.reload();
+  await expect(tile.getByText("OWNED · 2", { exact: true })).toBeVisible();
+  await expect(tile.getByRole("img")).toHaveCSS("filter", "none");
+  const switcher = page.getByRole("button", { name: /Active Profile:/ });
+  await switcher.click();
+  await page
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
+  const create = page.getByRole("dialog", { name: "Create profile" });
+  await create.getByRole("textbox").fill("Misty");
+  await create
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
+  await expect(switcher).toContainText("Misty");
+  await expect(tile.getByText("NOT OWNED", { exact: true })).toBeVisible();
+  await expect(tile.getByRole("img")).toHaveCSS("filter", "grayscale(1)");
+  await tile.click();
+  await expect(quantity).toHaveValue("0");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await switcher.click();
+  await page.getByRole("option", { name: "Ash", exact: true }).click();
+  await expect(quantity).toHaveValue("2");
+  await expect(toggle).toHaveCount(0);
+  await quantity.fill("0");
+  await quantity.press("Enter");
+  await expect(
+    main.getByRole("status").filter({ hasText: "Removed" }),
+  ).toContainText("Removed Boss's Orders from your Inventory.");
+  await page.goBack();
+  await expect(tile.getByText("NOT OWNED", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
 });

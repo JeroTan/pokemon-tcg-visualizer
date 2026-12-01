@@ -171,7 +171,7 @@ test("rejects fractional or negative quantities and does not invent missing entr
   expect((await store.getDeck(ash.id, deck.id))?.entries[0].qty).toBe(1);
 });
 
-test("reads existing v2 snapshots as shared Cards without a schema upgrade", async () => {
+test("reads legacy v2 snapshots as shared Cards with the current schema", async () => {
   const { createDatabase } = await import("@/lib/db");
   const { name, ash, store } = await setup();
   const deck = await store.createDeck(ash.id, {
@@ -218,7 +218,7 @@ test("reads existing v2 snapshots as shared Cards without a schema upgrade", asy
   expect(
     (await createDeckStore(name).getDeck(ash.id, deck.id))?.entries[0].snapshot,
   ).toMatchObject(expected);
-  expect(db.verno).toBe(2);
+  expect(db.verno).toBe(3);
   db.close();
 });
 

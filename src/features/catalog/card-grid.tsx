@@ -32,9 +32,11 @@ export function CardGrid({
   onOpen,
   onAdd,
   returnPosition,
+  ownedQuantities,
 }: {
   returnPosition?: { y: number; id: string; layout: CardGridLayout };
   cards: CardSummary[];
+  ownedQuantities?: Record<string, number>;
   search: string;
   hasNextPage: boolean;
   fetchNextPage: () => void;
@@ -140,6 +142,7 @@ export function CardGrid({
               >
                 <CardTile
                   card={card}
+                  ownedQuantity={ownedQuantities?.[card.id]}
                   search={search}
                   onOpen={(id) => onOpen(id, snapshot())}
                   onAdd={(id) => onAdd(id, snapshot())}
