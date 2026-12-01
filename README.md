@@ -1,23 +1,51 @@
 # Pokémon TCG Visualizer
 
-A browser-based card catalog, deck builder and learning guide for the Pokémon Trading Card Game. This repository currently contains the project brief, agent instructions and project-local skills. Start in the **Claude · Project lead** chat in Orca when ready to plan or build.
+A browser-based card catalog, deck builder and learning guide for the Pokémon Trading Card Game. Each person keeps their own local Profile with an Inventory of owned Cards and their Decks. Everything stays in the browser; there's no account and no server.
 
-## Product brief
+## What it does
 
-| Area | Expected behavior |
+| Area | Behaviour |
 | --- | --- |
-| Profile | Put the profile control at the top right of the navigation bar. On first use, offer **Create profile** and ask for a name. Once profiles exist, provide a searchable dropdown to switch profiles or create another. |
-| Inventory | Put **Inventory** in the left sidebar and show the full card catalog from TCGdex. A card printing has its own identity even when several printings share a name. |
-| Decks | List the active profile’s decks. Support creating, viewing, renaming and deleting decks, and adding, removing and changing card quantities. Show the reason each deck fails validation. |
-| How to | Put learning cards in the sidebar’s **How to** section. Cover core mechanics, Energy types and the distinction between Basic and Special Energy, Pokémon types and evolution stages, and Trainer categories such as Item, Supporter, Stadium and Pokémon Tool. |
-| Storage | Persist profiles, the active profile and each profile’s decks in IndexedDB in the browser. Switching profiles should restore that profile’s deck list. |
+| **Profiles** | Create a Profile on first use; switch or create more from the searchable control at the top right. Each Profile's Inventory and Decks are kept separately. |
+| **Inventory** | The Cards the Active Profile owns, with how many of each printing, totals, and offline search and filters. |
+| **All Cards** | The whole Catalog from [TCGdex](https://tcgdex.dev), paged from the server and opening on the newest set that has card images. Cards you don't own are greyed out with a "NOT OWNED" label; owned Cards show "OWNED · N". TCG Pocket Cards are excluded (a different game). |
+| **Card page** | Breadcrumbs, printing details, Standard/Expanded legality (reprint-aware), "I own N", a "Show in colour" toggle for Cards you don't own, and Add to deck. |
+| **Decks** | Create, rename and delete Decks (with Undo); set Standard or Expanded; edit quantities. Each Deck shows **VALID** or **DRAFT · n** with plain-language reasons, and **WISHLIST · n missing** when it needs copies you don't own, plus a "Cards to collect" list. Invalid Decks still save as Drafts. |
+| **How to** | Learning Cards on core mechanics, Energy (Basic vs Special), Pokémon (Types, Evolution Stages, Rule Box), Trainer Categories and deck building, each linking to the official rules. |
 
-## Deck rules to specify before implementation
+Deck rules, legality sources and their dates are documented in [docs/rules.md](docs/rules.md). That covers the Construction Rules, the Standard 2026 rotation (H/I/J marks, effective 2026-04-10), the reprint rule, and the Expanded banned list (read 2026-12-01).
 
-Use the official rulebook to check deck size, the Basic Pokémon requirement, the same-name copy limit across printings, Basic Energy exceptions and card-specific restrictions. Decide with the owner which play format to support and whether incomplete decks may be saved as drafts. Track format legality separately from general deck construction. Document the source and effective date before calling a deck tournament-legal.
+## Tech
 
-## References
+Vite, React and TypeScript, with Tailwind and shadcn/ui (Radix) styled to [DESIGN.md](DESIGN.md) (white/blue neo-brutalism). TanStack Query handles TCGdex data and Dexie handles IndexedDB storage. Vitest and Testing Library run the unit and component tests, and Playwright runs the end-to-end tests. Fonts (Archivo Black, Space Grotesk; OFL) are self-hosted. It deploys as a static site to GitHub Pages under `/pokemon-tcg-visualizer/` with hash routes ([ADR 0001](docs/adr/0001-client-only-spa-on-github-pages.md)).
 
-- Card catalog and API documentation. [TCGdex](https://tcgdex.dev)
-- Rules, rulebook and learning materials. [Pokémon TCG rules](https://www.pokemon.com/us/pokemon-tcg/rules)
-- Coordinator, workers and approvals. [Project workflow](AGENTS.md)
+## Develop
+
+Requires Node 22.
+
+```sh
+npm install
+npm run dev          # local dev server
+npm run typecheck
+npm run lint
+npm test             # unit and component tests
+npm run test:e2e     # Playwright (production build + preview); E2E_PORT overrides the default 4173
+npm run build        # production build in dist/
+npm run preview      # serve the build under /pokemon-tcg-visualizer/
+```
+
+## Deploy
+
+`.github/workflows/deploy.yml` runs the typecheck, lint, tests and build on every push to `main`, then publishes `dist/` to GitHub Pages (enable **Settings → Pages → Source: GitHub Actions** once).
+
+## Project docs
+
+- [docs/spec.md](docs/spec.md): product spec and the ticket map (published as GitHub issues #1 and #11, with tickets #2–#10 and #12–#15)
+- [GLOSSARY.md](GLOSSARY.md): domain terms (Card, Card Name, Inventory, Owned Quantity, Draft, Wishlist…)
+- [DESIGN.md](DESIGN.md): the visual source of truth
+- [docs/rules.md](docs/rules.md): verified deck rules and legality sources
+- [AGENTS.md](AGENTS.md): how the lead, workers and approvals work in Orca
+
+## Data and trademarks
+
+Card data and images come from the [TCGdex](https://tcgdex.dev) API. Pokémon and the Pokémon TCG are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial fan project, not affiliated with or endorsed by them.
