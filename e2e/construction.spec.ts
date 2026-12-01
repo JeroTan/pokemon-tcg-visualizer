@@ -110,7 +110,7 @@ test("Draft violations link to rows, persist through saving, and clear after fix
     animations: "disabled",
   });
   const url = page.url();
-  await checks.getByRole("link", { name: "Go to boss", exact: true }).click();
+  await checks.getByRole("link", { name: "Go to Boss's Orders, Scarlet & Violet 1", exact: true }).click();
   await expect(page.locator('[data-card-id="boss"]')).toBeFocused();
   expect(page.url()).toBe(url);
   await page
