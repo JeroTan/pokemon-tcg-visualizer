@@ -40,7 +40,7 @@ Unicode NFC → trim → collapse internal whitespace → fold typographic apost
 | L1 | **Standard (2026):** Cards with Regulation Marks **H, I and J** (and any future marks) are legal; **G and older are not**. Effective **2026-04-10** for in-person play (2026-03-26 on Pokémon TCG Live). Legality is "not based on which expansion it's from". | ROT |
 | L2 | **Reprint rule:** an older printing (rotated mark or no mark) **is legal if the same card is currently legal** in that Format. ROT's example: Boss's Orders from Rebel Clash (mark D) "can still be used because the card Boss's Orders from the Mega Evolution expansion has an 'I' regulation mark". | ROT (points to TRH for which reprints qualify) |
 | L3 | **Expanded:** Black & White Series onward, unchanged by the 2026 rotation, minus the Expanded banned list. | ROT, BAN |
-| L4 | **Banned:** Standard has none. Expanded has the 26 entries listed under BAN below. | BAN |
+| L4 | **Banned:** Standard has none. Expanded has the 27 entries listed under BAN below. | BAN |
 
 ### Implementing L1–L4 (for #8)
 
