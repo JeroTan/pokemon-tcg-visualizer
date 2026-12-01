@@ -114,7 +114,7 @@ Animate only `transform` and `opacity`. Under `prefers-reduced-motion: reduce`, 
 | --- | --- |
 | Rest | Fill + 3px ink border + `--shadow-md` |
 | Hover (pointer only) | `translate(-1px,-1px)` + `--shadow-lg` |
-| Pressed | `translate(2px,2px)` + `--shadow-sm` (the element "pushes into" the paper) |
+| Pressed | `translate(2px,2px)` + `--shadow-sm` (the element "pushes into" the page) |
 | Focus-visible | 3px ink outline at 3px offset **plus** a yellow halo (`box-shadow: 0 0 0 6px var(--accent)`). It goes on the visible control shape: for a composite control such as a pill search field, style the wrapper with `:focus-within` and suppress the inner input's own outline, so the ring follows the pill's radius and never spills outside it |
 | Selected / active | `--blue-600` fill with white text (nav, toggles) or `--accent` fill (chips), with `aria-current`/`aria-pressed` |
 | Disabled | `opacity: .45`, no shadow, `cursor: not-allowed`, native `disabled` |
@@ -132,7 +132,7 @@ Transforms never change layout bounds. `cursor: pointer` goes on every clickable
 │  DECKS       │  ┌──────────── panel ─────────────┐ ┌───────┐ │
 │  HOW TO      │  │                                │ │ side  │ │
 │              │  └────────────────────────────────┘ └───────┘ │
-│  (paper-2)   │  [tile][tile][tile][tile]  ← feature strip    │
+│  (blue-100)  │  [tile][tile][tile][tile]  ← feature strip    │
 └──────────────┴───────────────────────────────────────────────┘
 ```
 
@@ -168,9 +168,9 @@ Each component lists its anatomy, the tokens it uses and any rules specific to i
 - **Profile switcher (combobox):** the trigger is a pill showing an avatar circle (initial on `--accent`), the name and `CaretDown`. The popover holds a search input that filters as you type, then the Profile list (current one marked with `Check` + `aria-selected`), then a divider, then a `+ Create profile` item. It follows the ARIA combobox pattern (arrow keys, `Enter`, `Esc`) and shows "No profiles match" when nothing matches.
 
 ### Overlays and feedback
-- **Dialog:** a panel with `--shadow-lg`, max width 480px, a title in H2 style, a close icon button and a scrim of `rgba(20,18,16,.55)`. It enters with scale .96→1 + fade and traps focus. `Esc` closes it and focus returns to whatever opened it.
+- **Dialog:** a panel with `--shadow-lg`, max width 480px, a title in H2 style, a close icon button and a `--scrim` of navy ink at 55% (`rgba(11,27,58,.55)`). It enters with scale .96→1 + fade and traps focus. `Esc` closes it and focus returns to whatever opened it.
 - **Confirm dialog (destructive):** the title names the object ("Delete deck 'Lugia Box'?"). The `destructive` button is on the right and the `secondary` Cancel button gets initial focus.
-- **Create profile prompt:** on first run it's a full-screen paper page (not a dismissible dialog) with a big Archivo Black "WHO'S PLAYING?", a single name field and a primary "Create profile" button.
+- **Create profile prompt:** on first run it's a full-screen white page with the form in a `--blue-100` panel (not a dismissible dialog) with a big Archivo Black "WHO'S PLAYING?", a single name field and a primary "Create profile" button.
 - **Toast:** a small panel at the bottom-right (bottom-center on mobile) with `aria-live="polite"`. It disappears after 4s and has an Undo action for removals.
 - **Tooltip:** an ink-filled bubble with `--surface` text. It appears on hover and keyboard focus and is never the only place information lives.
 - **Skeleton:** `--bg-subtle` blocks with a 2px dashed border and a gentle opacity pulse (none under reduced motion). Skeletons reserve the final size.
