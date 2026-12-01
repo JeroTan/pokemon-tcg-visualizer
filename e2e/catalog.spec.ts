@@ -1,0 +1,240 @@
+import { expect, test, type Page } from "@playwright/test";
+import bossOrders from "../src/features/catalog/fixtures/boss-orders.json" with { type: "json" };
+import bossDetail from "../src/features/catalog/fixtures/boss-detail.json" with { type: "json" };
+import charizard from "../src/features/catalog/fixtures/charizard.json" with { type: "json" };
+import unown from "../src/features/catalog/fixtures/unown.json" with { type: "json" };
+import pocket from "../src/features/catalog/fixtures/pocket-series.json" with { type: "json" };
+import pocketCards from "../src/features/catalog/fixtures/pocket-cards.json" with { type: "json" };
+import sets from "../src/features/catalog/fixtures/sets.json" with { type: "json" };
+
+async function start(page: Page) {
+  await page.goto("./#/inventory");
+  await page
+    .getByRole("textbox", { name: "Profile name (required)" })
+    .fill("Ash");
+  await page
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Inventory", exact: true }),
+  ).toBeVisible();
+}
+async function mockCatalog(page: Page, requests: URL[]) {
+  await page.route("https://assets.tcgdex.net/**", (route) => route.abort());
+  await page.route("https://api.tcgdex.net/v2/en/**", async (route) => {
+    const url = new URL(route.request().url());
+    requests.push(url);
+    let data: unknown;
+    if (url.pathname.endsWith("/series/tcgp")) data = pocket;
+    else if (url.pathname.endsWith("/sets")) data = sets;
+    else if (url.pathname.endsWith("/cards")) {
+      const name = url.searchParams.get("name");
+      if (name === "missing") data = [];
+      else if (name?.includes("Boss")) data = bossOrders;
+      else if (url.searchParams.get("category") === "Energy")
+        data = [{ id: "tk-ex-latia-10", localId: "10", name: "Fire Energy" }];
+      else {
+        const n = Number(url.searchParams.get("pagination:page") ?? 1);
+        // Synthetic scale data at the HTTP boundary; fixture Cards test real mapping separately.
+        data =
+          n <= 25
+            ? Array.from({ length: 48 }, (_, i) => ({
+                id: `base1-${(n - 1) * 48 + i + 1}`,
+                localId: String((n - 1) * 48 + i + 1),
+                name: "Charizard",
+              }))
+            : [];
+      }
+    } else {
+      const id = decodeURIComponent(url.pathname.split("/").at(-1)!);
+      data =
+        id === unown.id
+          ? unown
+          : {
+              ...(id.startsWith("base1-") ? charizard : bossDetail),
+              id,
+              localId: id.split("-").at(-1),
+              name: id.startsWith("base1-") ? "Charizard" : "Boss's Orders",
+            };
+    }
+    await route.fulfill({ json: data });
+  });
+}
+
+test("server paging stays bounded and search → detail → Back keeps scroll and filters", async ({
+  page,
+}, testInfo) => {
+  const requests: URL[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await mockCatalog(page, requests);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await start(page);
+  await expect(
+    page.getByRole("list", { name: "Cards" }).getByRole("link").first(),
+  ).toBeVisible();
+  for (let i = 0; i < 30; i++) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    if (
+      await page
+        .getByRole("button", { name: "Load more Cards", exact: true })
+        .isVisible()
+    )
+      await page
+        .getByRole("button", { name: "Load more Cards", exact: true })
+        .click();
+    if (requests.filter((url) => url.pathname.endsWith("/cards")).length >= 25)
+      break;
+    await page.waitForTimeout(100);
+  }
+  await expect
+    .poll(
+      () => requests.filter((url) => url.pathname.endsWith("/cards")).length,
+    )
+    .toBeGreaterThanOrEqual(21);
+  expect(await page.getByRole("listitem").count()).toBeLessThan(100);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page
+    .getByRole("searchbox", { name: "Card Name" })
+    .fill("Boss's Orders");
+  await expect(page).toHaveURL(/name=Boss/);
+  await expect(
+    page.getByRole("list", { name: "Cards" }).getByRole("link"),
+  ).toHaveCount(3);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  const y = await page.evaluate(() => window.scrollY);
+  const card = page.getByRole("link", {
+    name: "Boss's Orders, me01 114",
+    exact: true,
+  });
+  await card.click();
+  const dialog = page.getByRole("dialog", {
+    name: "Boss's Orders",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Standard: Not legal");
+  await expect(dialog).toContainText("Expanded: Legal");
+  await expect(dialog).toContainText("Data updated 2026-08-20");
+  await page.screenshot({
+    path: testInfo.outputPath("detail-desktop.png"),
+    animations: "disabled",
+  });
+  await page.goBack();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveValue("Boss's Orders");
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(y, -1);
+  await expect(card).toBeFocused();
+  // Wait for the persister's trailing write, then prove the page works from IndexedDB.
+  await page.waitForTimeout(1200);
+  await page.route("https://api.tcgdex.net/v2/en/**", (route) => route.abort());
+  await page.reload();
+  await expect(
+    page.getByRole("list", { name: "Cards" }).getByRole("link"),
+  ).toHaveCount(3);
+  expect(
+    requests
+      .filter((url) => url.pathname.endsWith("/cards"))
+      .every(
+        (url) =>
+          url.searchParams.has("pagination:page") &&
+          url.searchParams.get("pagination:itemsPerPage") === "48",
+      ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("inventory-desktop.png"),
+    animations: "disabled",
+  });
+  expect(errors).toEqual([]);
+});
+
+test("mobile filters, missing images and encoded detail deep links survive refresh", async ({
+  page,
+}, testInfo) => {
+  const requests: URL[] = [];
+  await mockCatalog(page, requests);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await start(page);
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filters", exact: true });
+  await filters.getByRole("button", { name: "Energy", exact: true }).click();
+  await filters.getByRole("button", { name: "Fire", exact: true }).click();
+  await page.getByRole("button", { name: "Show Cards" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "1 card" }),
+  ).toBeVisible();
+  await expect(page.getByRole("list", { name: "Cards" })).toContainText(
+    "Image unavailable",
+  );
+  expect(
+    requests.some(
+      (url) =>
+        url.searchParams.get("category") === "Energy" &&
+        url.searchParams.get("types") === "Fire",
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("inventory-mobile.png"),
+    animations: "disabled",
+  });
+  await page.goto("./#/inventory/card/exu-%253F?category=Pokemon&type=Psychic");
+  await expect(
+    page.getByRole("dialog", { name: "Unown", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  const detail = page.getByRole("dialog", { name: "Unown", exact: true });
+  await expect(detail).toContainText("Image unavailable");
+  await expect(detail).toContainText("Psychic");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("detail-mobile.png"),
+    animations: "disabled",
+  });
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  await expect(page).toHaveURL(/#\/inventory\?category=Pokemon&type=Psychic$/);
+});
+
+test("Pocket-only pages continue, and an empty search and failed request offer recovery", async ({
+  page,
+}) => {
+  const requests: URL[] = [];
+  await mockCatalog(page, requests);
+  let fail = true;
+  await page.route("https://api.tcgdex.net/v2/en/cards?**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("name") === "missing") {
+      await route.fulfill({ json: [] });
+      return;
+    }
+    if (fail) {
+      await route.fulfill({ status: 503, json: {} });
+      return;
+    }
+    const n = url.searchParams.get("pagination:page");
+    await route.fulfill({
+      json:
+        n === "1"
+          ? Array.from({ length: 48 }, (_, i) => ({ ...pocketCards[i % 2] }))
+          : bossOrders,
+    });
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await start(page);
+  await expect(page.getByRole("alert")).toContainText("could not be loaded");
+  fail = false;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(
+    page.getByRole("list", { name: "Cards" }).getByRole("link"),
+  ).toHaveCount(3);
+  await expect(page.getByText("Bulbasaur", { exact: true })).toHaveCount(0);
+  await page.getByRole("searchbox").fill("missing");
+  await expect(
+    page.getByRole("heading", { name: "No cards match" }),
+  ).toBeVisible();
+});
