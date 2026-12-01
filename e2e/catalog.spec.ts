@@ -80,33 +80,64 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
   await expect(
     page.getByRole("list", { name: "Cards" }).getByRole("link").first(),
   ).toBeVisible();
-  for (let i = 0; i < 30; i++) {
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    if (
-      await page
-        .getByRole("button", { name: "Load more Cards", exact: true })
-        .isVisible()
+  // The fixture ends with an empty 26th page. Finish paging before selecting a
+  // virtual row so subsequent responses cannot move that row out of the DOM.
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() =>
+          window.scrollTo(0, document.body.scrollHeight),
+        );
+        return requests.filter((url) => url.pathname.endsWith("/cards")).length;
+      },
+      { timeout: 15_000, intervals: [100] },
     )
-      await page
-        .getByRole("button", { name: "Load more Cards", exact: true })
-        .click();
-    if (requests.filter((url) => url.pathname.endsWith("/cards")).length >= 25)
-      break;
-    await page.waitForTimeout(100);
-  }
+    .toBe(26);
+  await expect(
+    page.getByRole("status").filter({ hasText: /^1,200 cards$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Load more Cards", exact: true }),
+  ).toHaveCount(0);
   await expect
     .poll(
       () => requests.filter((url) => url.pathname.endsWith("/cards")).length,
     )
     .toBeGreaterThanOrEqual(21);
   expect(await page.getByRole("listitem").count()).toBeLessThan(100);
-  // Return to a deep virtual row after the full Card page has unmounted the grid.
-  const deepName = await page
-    .getByRole("list", { name: "Cards" })
-    .getByRole("link")
-    .last()
-    .getAttribute("aria-label");
+  // Choose a fully visible, unobscured tile at a fixed deep offset, rather than
+  // the overscan boundary where virtualization can unmount the target.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo(0, 12_000);
+  });
+  let deepName: string | null = null;
+  await expect
+    .poll(async () => {
+      deepName = await page
+        .getByRole("list", { name: "Cards" })
+        .getByRole("link")
+        .evaluateAll((links) => {
+          const target = links.find((link) => {
+            const rect = link.getBoundingClientRect();
+            const center = document.elementFromPoint(
+              rect.x + rect.width / 2,
+              rect.y + rect.height / 2,
+            );
+            return (
+              rect.top >= 64 &&
+              rect.bottom <= window.innerHeight &&
+              center !== null &&
+              link.contains(center)
+            );
+          });
+          return target?.getAttribute("aria-label") ?? null;
+        });
+      return deepName;
+    })
+    .not.toBeNull();
   const deepCard = page.getByRole("link", { name: deepName!, exact: true });
+  await expect(deepCard.getByText("Fire", { exact: true })).toBeVisible();
   await deepCard.scrollIntoViewIfNeeded();
   const deepY = await page.evaluate(() => window.scrollY);
   await deepCard.click();
