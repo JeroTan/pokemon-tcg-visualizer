@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import {
+  HashRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import { IconContext, WarningOctagon } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { CreateProfileForm } from "@/features/profiles/create-profile-form";
+import { profileStore, type Profile } from "@/features/profiles/profile-store";
+import { AppShell, Wordmark } from "@/features/shell/app-shell";
+import { PlaceholderPage } from "@/features/shell/placeholder-page";
+import { StyleguidePage } from "@/features/styleguide/styleguide-page";
+
+function RouteTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const title =
+      (
+        {
+          "/inventory": "Inventory",
+          "/decks": "Decks",
+          "/how-to": "How to",
+          "/styleguide": "Styleguide",
+        } as Record<string, string>
+      )[pathname] ?? "Inventory";
+    document.title = `${title} | Poké·TCG Visualizer`;
+  }, [pathname]);
+  return null;
+}
+
+export function App() {
+  const [active, setActive] = useState<Profile>();
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    profileStore
+      .getActive()
+      .then((profile) => {
+        if (current) {
+          setActive(profile);
+          setLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (current) {
+          setError(true);
+          setLoaded(true);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+
+  return (
+    <IconContext.Provider value={{ weight: "bold" }}>
+      {!loaded ? (
+        <main className="grid min-h-dvh place-items-center p-6">
+          <p role="status" className="panel bg-surface">
+            Opening your Profiles…
+          </p>
+        </main>
+      ) : error ? (
+        <main className="grid min-h-dvh place-items-center p-6">
+          <section className="panel max-w-[480px] space-y-4 bg-pink">
+            <WarningOctagon size={32} aria-hidden="true" />
+            <h1 className="text-h2 font-sans font-bold">
+              Profiles could not be opened
+            </h1>
+            <p>Check that browser storage is available, then try again.</p>
+            <Button
+              onClick={() => {
+                setError(false);
+                setLoaded(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </section>
+        </main>
+      ) : !active ? (
+        <main className="mx-auto flex min-h-dvh max-w-content flex-col px-4 py-6 md:px-8">
+          <Wordmark />
+          <div className="mx-auto my-auto w-full max-w-[640px] py-12">
+            <p className="label mb-6">Your Cards. Your ideas. Your space.</p>
+            <h1 className="mb-8">
+              Who's
+              <br />
+              playing?
+            </h1>
+            <div className="panel bg-pink">
+              <h2 className="mb-3">First, make it yours.</h2>
+              <p className="mb-6">
+                Create a local Profile to get started. Your Profiles stay in
+                this browser.
+              </p>
+              <CreateProfileForm store={profileStore} onCreated={setActive} />
+            </div>
+          </div>
+        </main>
+      ) : (
+        <HashRouter>
+          <RouteTitle />
+          <Routes>
+            <Route
+              element={<AppShell active={active} onActiveChange={setActive} />}
+            >
+              <Route index element={<Navigate to="/inventory" replace />} />
+              <Route
+                path="inventory"
+                element={<PlaceholderPage page="inventory" />}
+              />
+              <Route path="decks" element={<PlaceholderPage page="decks" />} />
+              <Route
+                path="how-to"
+                element={<PlaceholderPage page="how-to" />}
+              />
+              <Route path="styleguide" element={<StyleguidePage />} />
+              <Route path="*" element={<Navigate to="/inventory" replace />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      )}
+    </IconContext.Provider>
+  );
+}

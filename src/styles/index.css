@@ -1,0 +1,253 @@
+@import "./tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    border-color: var(--ink);
+  }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.55;
+  }
+  button,
+  a,
+  [role="option"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button,
+  a {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px var(--focus-halo) !important;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    font-size: var(--text-h2);
+    line-height: 1.15;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: var(--text-h3);
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  html {
+    scroll-padding-top: calc(var(--nav-height) + var(--space-6));
+  }
+  h1:focus {
+    outline-offset: 8px;
+  }
+}
+@layer components {
+  .brutal-press {
+    box-shadow: var(--shadow-md);
+    transition: transform var(--dur-press) var(--ease-out);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .brutal-press:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow-lg);
+    }
+  }
+  .brutal-press:active:not(:disabled),
+  .brutal-press[data-demo="pressed"] {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-sm);
+  }
+  .brutal-press:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .button-ghost {
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .button-ghost:hover:not(:disabled) {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+  .panel {
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: var(--space-4);
+  }
+  .label {
+    font-size: var(--text-label);
+    line-height: 1.2;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sticker {
+    display: inline-block;
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--yellow);
+    padding: var(--space-2) var(--space-4);
+    font-weight: 700;
+    text-transform: uppercase;
+    transform: rotate(-4deg);
+    box-shadow: var(--shadow-sm);
+  }
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .skip-link {
+    position: fixed;
+    left: var(--space-4);
+    top: var(--space-2);
+    z-index: var(--z-toast);
+    transform: translateY(-160%);
+  }
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+  .dialog-panel[data-state="open"],
+  .popover-panel[data-state="open"] {
+    animation: panel-in var(--dur-panel) var(--ease-out);
+  }
+  .dialog-panel[data-state="closed"],
+  .popover-panel[data-state="closed"] {
+    animation: panel-out var(--dur-exit) var(--ease-out);
+  }
+  .dialog-overlay[data-state="open"] {
+    animation: fade-in var(--dur-panel) var(--ease-out);
+  }
+  .dialog-overlay[data-state="closed"] {
+    animation: fade-out var(--dur-exit) var(--ease-out);
+  }
+  .drawer-panel[data-state="open"] {
+    animation-name: drawer-in;
+  }
+  .drawer-panel[data-state="closed"] {
+    animation-name: drawer-out;
+  }
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+  .demo-hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-lg);
+  }
+  .demo-focus {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px var(--focus-halo);
+  }
+  @media (min-width: 768px) {
+    .panel {
+      padding: var(--space-6);
+    }
+  }
+  @media (max-width: 639px) {
+    .wordmark {
+      font-size: 16px;
+    }
+    .wordmark-subtitle {
+      display: none;
+    }
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes drawer-out {
+  to {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}
+/* cmdk connects this label to its generated input id. Make it visible. */
+[cmdk-label] {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  clip: auto !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  display: block !important;
+  margin: 0 0 var(--space-2) !important;
+  font-size: var(--text-label);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
