@@ -1,4 +1,5 @@
-import Dexie, { type Table } from "dexie";
+import { type Table } from "dexie";
+import { createDatabase } from "@/lib/db";
 
 export interface Profile {
   id: string;
@@ -13,8 +14,7 @@ interface Setting {
 }
 
 export function createProfileStore(databaseName = "pokemon-tcg-visualizer") {
-  const db = new Dexie(databaseName);
-  db.version(1).stores({ profiles: "id, name, createdAt", settings: "key" });
+  const db = createDatabase(databaseName);
   const profiles: Table<Profile, string> = db.table("profiles");
   const settings: Table<Setting, string> = db.table("settings");
 

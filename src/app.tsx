@@ -12,6 +12,8 @@ import { CreateProfileForm } from "@/features/profiles/create-profile-form";
 import { profileStore, type Profile } from "@/features/profiles/profile-store";
 import { AppShell, Wordmark } from "@/features/shell/app-shell";
 import { PlaceholderPage } from "@/features/shell/placeholder-page";
+import { DecksPage } from "@/features/decks/decks-page";
+import { DeckEditor } from "@/features/decks/deck-editor";
 import { StyleguidePage } from "@/features/styleguide/styleguide-page";
 
 function RouteTitle() {
@@ -116,7 +118,13 @@ export function App() {
                 path="inventory"
                 element={<PlaceholderPage page="inventory" />}
               />
-              <Route path="decks" element={<PlaceholderPage page="decks" />} />
+              {/* Deck management routes (issue #4). */}
+              <Route path="decks" element={<DecksPage active={active} />} />
+              <Route
+                path="decks/:deckId"
+                element={<DeckEditor active={active} />}
+              />
+              {/* End deck management routes. */}
               <Route
                 path="how-to"
                 element={<PlaceholderPage page="how-to" />}

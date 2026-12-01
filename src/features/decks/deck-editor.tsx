@@ -1,0 +1,224 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Cards,
+  CaretDown,
+  Stack,
+  WarningOctagon,
+} from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import type { Profile } from "@/features/profiles/profile-store";
+import {
+  deckStore,
+  type Deck,
+  type DeckStore,
+  type Format,
+} from "./deck-store";
+import { deckCounts } from "./deck-counts";
+import { DeckBreakdown } from "./deck-summary";
+import { FormatSelect } from "./format-select";
+
+export function DeckEditor({
+  active,
+  store = deckStore,
+}: {
+  active: Profile;
+  store?: DeckStore;
+}) {
+  const { deckId = "" } = useParams();
+  return (
+    <Editor
+      key={`${active.id}:${deckId}`}
+      profileId={active.id}
+      deckId={deckId}
+      store={store}
+    />
+  );
+}
+function Editor({
+  profileId,
+  deckId,
+  store,
+}: {
+  profileId: string;
+  deckId: string;
+  store: DeckStore;
+}) {
+  const [deck, setDeck] = useState<Deck>();
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState("");
+  const mounted = useRef(true);
+  const summaryId = useId();
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    let current = true;
+    store
+      .getDeck(profileId, deckId)
+      .then((result) => {
+        if (current) {
+          setDeck(result);
+          setLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (current) {
+          setError(
+            "Your Deck could not be opened. Check browser storage and try again.",
+          );
+          setLoaded(true);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [profileId, deckId, store, attempt]);
+  useEffect(() => {
+    if (!loaded) return;
+    document.title = `${deck?.name ?? (error ? "Deck" : "Deck not found")} | Poké·TCG Visualizer`;
+  }, [deck?.name, loaded, error]);
+  async function changeFormat(format: Format) {
+    if (!deck || busy) return;
+    setBusy(true);
+    setError("");
+    setSaved("");
+    try {
+      const updated = await store.setFormat(deck.id, format);
+      if (mounted.current) {
+        setDeck(updated);
+        setSaved(
+          `Format saved: ${format === "standard" ? "Standard" : "Expanded"}.`,
+        );
+      }
+    } catch {
+      if (mounted.current)
+        setError("The Format could not be saved. Try again.");
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-8">
+      <Button asChild>
+        <Link to="/decks">
+          <ArrowLeft size={20} aria-hidden="true" />
+          Back to Decks
+        </Link>
+      </Button>
+      <h1 id="page-title" tabIndex={-1}>
+        {deck?.name ?? (!loaded || error ? "Deck" : "Deck not found")}
+      </h1>
+      {!loaded ? (
+        <p role="status" className="panel bg-bg-subtle">
+          Opening your Deck…
+        </p>
+      ) : !deck ? (
+        <section
+          className={`panel space-y-4 ${error ? "bg-danger-soft" : "bg-blue-100"}`}
+        >
+          {error ? (
+            <>
+              <WarningOctagon size={32} aria-hidden="true" />
+              <p role="alert">{error}</p>
+              <Button
+                onClick={() => {
+                  setError("");
+                  setLoaded(false);
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                Try again
+              </Button>
+            </>
+          ) : (
+            <>
+              <Stack size={32} aria-hidden="true" />
+              <p>
+                This Deck is unavailable for the Active Profile. Choose a Deck
+                from your list.
+              </p>
+            </>
+          )}
+        </section>
+      ) : (
+        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <aside
+            className="panel row-start-1 space-y-6 bg-blue-100 xl:sticky xl:top-[calc(var(--nav-height)+24px)] xl:col-start-2"
+            aria-label="Deck summary"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2>Summary</h2>
+              <Button
+                className="xl:hidden"
+                aria-expanded={expanded}
+                aria-controls={summaryId}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? "Hide summary" : "Show summary"}
+                <CaretDown size={20} aria-hidden="true" />
+              </Button>
+            </div>
+            <p className="text-display font-bold tabular-nums">
+              {deckCounts(deck).total}/60
+              <span className="label ml-2">Cards</span>
+            </p>
+            <div
+              id={summaryId}
+              className={`${expanded ? "block" : "hidden"} space-y-6 xl:block`}
+            >
+              <DeckBreakdown deck={deck} />
+              <FormatSelect
+                value={deck.format}
+                onChange={(format) => {
+                  void changeFormat(format);
+                }}
+                disabled={busy}
+              />
+              <section className="space-y-3 border-t pt-4">
+                <h3>Deck checks</h3>
+                <p className="text-ink-muted">No checks to show yet.</p>
+              </section>
+            </div>
+            <p
+              role="status"
+              aria-live="polite"
+              className={saved ? "text-ink-muted" : "sr-only"}
+            >
+              {saved}
+            </p>
+            {error && (
+              <p
+                role="alert"
+                className="rounded-field border border-danger bg-danger-soft p-3"
+              >
+                {error}
+              </p>
+            )}
+          </aside>
+          <section className="panel space-y-6 bg-surface">
+            <h2>Cards in this Deck</h2>
+            <div className="rounded-panel border border-dashed bg-bg-subtle p-6">
+              <Cards size={32} className="mb-4" aria-hidden="true" />
+              <h3>No Cards yet</h3>
+              <p className="mt-3 text-ink-muted">
+                Explore Inventory to plan your next Deck.
+              </p>
+              <Button asChild className="mt-6">
+                <Link to="/inventory">Browse Inventory</Link>
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

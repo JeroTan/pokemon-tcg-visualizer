@@ -1,0 +1,53 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { expect, test } from "vitest";
+import { DecksPage } from "./decks-page";
+import { createDeckStore } from "./deck-store";
+
+const ash = { id: "ash", name: "Ash", createdAt: 1 };
+
+test("renames a Deck, confirms deletion with Cancel focused, and restores it with Undo", async () => {
+  const user = userEvent.setup();
+  const store = createDeckStore(`page-${crypto.randomUUID()}`);
+  await store.createDeck(ash.id, { name: "Lugia", format: "standard" });
+  render(
+    <MemoryRouter>
+      <DecksPage active={ash} store={store} />
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for Lugia" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Rename" }));
+  const input = screen.getByRole("textbox", { name: "Deck name (required)" });
+  await user.clear(input);
+  await user.type(input, "Lugia Box");
+  await user.click(screen.getByRole("button", { name: "Save name" }));
+  await screen.findByRole("link", { name: /Lugia Box/ });
+  await user.click(
+    screen.getByRole("button", { name: "Actions for Lugia Box" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  const confirm = screen.getByRole("dialog", {
+    name: "Delete deck 'Lugia Box'?",
+  });
+  expect(within(confirm).getByRole("button", { name: "Cancel" })).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(await store.listDecks(ash.id)).toHaveLength(1);
+  await user.click(
+    screen.getByRole("button", { name: "Actions for Lugia Box" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Delete deck",
+    }),
+  );
+  expect(await screen.findByText("No decks yet")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await screen.findByRole("link", { name: /Lugia Box/ });
+  await waitFor(async () =>
+    expect(await store.listDecks(ash.id)).toHaveLength(1),
+  );
+});
