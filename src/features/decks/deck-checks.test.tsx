@@ -48,7 +48,7 @@ test("announces Construction violations politely and links every affected printi
     within(status).getByRole("heading", { name: "Format legality", level: 3 }),
   ).toBeVisible();
   expect(
-    within(status).getByText("Format legality checks are not available yet."),
+    within(status).getByText("No Format legality violations."),
   ).toBeVisible();
   expect(within(status).getByText(violations[0].message)).toBeVisible();
   const links = within(status).getAllByRole("link", { name: /Go to/ });
@@ -91,4 +91,39 @@ test("clears resolved violations in the status region", () => {
     "No Construction violations.",
   );
   expect(screen.queryByText(violations[0].message)).not.toBeInTheDocument();
+});
+
+test("separates legality violations and shows the rotation and data dates", () => {
+  render(
+    <DeckChecks
+      violations={[
+        ...violations,
+        {
+          kind: "legality",
+          code: "L1",
+          message: "L1: Pikachu is not legal in Standard.",
+          cardIds: ["sv01-081"],
+        },
+      ]}
+      updated="2026-08-20"
+    />,
+  );
+  expect(screen.getByRole("status", { name: "Deck checks" })).toHaveTextContent(
+    "L1: Pikachu is not legal in Standard.",
+  );
+  expect(
+    screen.getByText(/Standard 2026 rotation, effective 2026-04-10/),
+  ).toHaveTextContent(
+    "Banned list read 2026-12-01 · Card data updated 2026-08-20",
+  );
+});
+
+test.each([
+  { pending: true, label: "CHECKING…" },
+  { incomplete: true, label: "CHECKS INCOMPLETE" },
+])("uncertain status is neutral: $label", ({ label, ...state }) => {
+  const { container } = render(<DeckStatus violations={[]} {...state} />);
+  expect(screen.getByText(label)).toHaveClass("bg-bg-subtle");
+  expect(container.querySelector(".bg-success")).toBeNull();
+  expect(container.querySelector("svg")).toBeInTheDocument();
 });

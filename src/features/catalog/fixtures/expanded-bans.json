@@ -1,0 +1,1446 @@
+[
+  {
+    "category": "Pokemon",
+    "id": "bw3-67",
+    "localId": "67",
+    "name": "Archeops",
+    "set": {
+      "cardCount": {
+        "official": 101,
+        "total": 102
+      },
+      "id": "bw3",
+      "logo": "https://assets.tcgdex.net/en/bw/bw3/logo",
+      "name": "Noble Victories",
+      "symbol": "https://assets.tcgdex.net/univ/bw/bw3/symbol"
+    },
+    "hp": 130,
+    "types": ["Fighting"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Ancient Power",
+        "effect": "Each player can’t play any Pokémon from his or her hand to evolve his or her Pokémon."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Fighting", "Fighting", "Colorless"],
+        "name": "Rock Slide",
+        "effect": "Does 10 damage to 2 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)",
+        "damage": 60
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-11-01T11:56:20Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "bw5-110",
+    "localId": "110",
+    "name": "Archeops",
+    "set": {
+      "cardCount": {
+        "official": 108,
+        "total": 111
+      },
+      "id": "bw5",
+      "logo": "https://assets.tcgdex.net/en/bw/bw5/logo",
+      "name": "Dark Explorers",
+      "symbol": "https://assets.tcgdex.net/univ/bw/bw5/symbol"
+    },
+    "hp": 130,
+    "types": ["Fighting"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Ancient Power",
+        "effect": "Each player can’t play any Pokémon from his or her hand to evolve his or her Pokémon."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Fighting", "Fighting", "Colorless"],
+        "name": "Rock Slide",
+        "effect": "Does 10 damage to 2 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)",
+        "damage": 60
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-11-01T21:33:50Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "bw5-62",
+    "localId": "62",
+    "name": "Sableye",
+    "set": {
+      "cardCount": {
+        "official": 108,
+        "total": 111
+      },
+      "id": "bw5",
+      "logo": "https://assets.tcgdex.net/en/bw/bw5/logo",
+      "name": "Dark Explorers",
+      "symbol": "https://assets.tcgdex.net/univ/bw/bw5/symbol"
+    },
+    "hp": 70,
+    "types": ["Darkness"],
+    "stage": "Basic",
+    "attacks": [
+      {
+        "cost": ["Colorless"],
+        "name": "Confuse Ray",
+        "effect": "Flip a coin. If heads, the Defending Pokémon is now Confused.",
+        "damage": 10
+      },
+      {
+        "cost": ["Darkness"],
+        "name": "Junk Hunt",
+        "effect": "Put 2 Item cards from your discard pile into your hand."
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-11-01T21:33:50Z"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm10-165",
+    "localId": "165",
+    "name": "Chip-Chip Ice Axe",
+    "set": {
+      "cardCount": {
+        "official": 214,
+        "total": 234
+      },
+      "id": "sm10",
+      "logo": "https://assets.tcgdex.net/en/sm/sm10/logo",
+      "name": "Unbroken Bonds",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm10/symbol"
+    },
+    "effect": "Look at the top 3 cards of your opponent’s deck and choose 1 of them. Your opponent shuffles the other cards back into their deck. Then, put the card you chose on top of their deck.",
+    "trainerType": "Item",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T08:34:11+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm10-178",
+    "localId": "178",
+    "name": "Lt. Surge’s Strategy",
+    "set": {
+      "cardCount": {
+        "official": 214,
+        "total": 234
+      },
+      "id": "sm10",
+      "logo": "https://assets.tcgdex.net/en/sm/sm10/logo",
+      "name": "Unbroken Bonds",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm10/symbol"
+    },
+    "effect": "You can play this card only if you have more Prize cards remaining than your opponent.\n\nDuring this turn, you can play 3 Supporter cards (including this card).",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T08:34:11+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm10-78",
+    "localId": "78",
+    "name": "Mismagius",
+    "set": {
+      "cardCount": {
+        "official": 214,
+        "total": 234
+      },
+      "id": "sm10",
+      "logo": "https://assets.tcgdex.net/en/sm/sm10/logo",
+      "name": "Unbroken Bonds",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm10/symbol"
+    },
+    "hp": 110,
+    "types": ["Psychic"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Mysterious Message",
+        "effect": "Once during your turn (before your attack), you may draw cards until you have 7 cards in your hand. If you drew any cards in this way, this Pokémon is Knocked Out."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Psychic", "Colorless", "Colorless"],
+        "name": "Hypnoblast",
+        "effect": "Your opponent’s Active Pokémon is now Asleep.",
+        "damage": 70
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T08:34:11+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy9-98",
+    "localId": "98",
+    "name": "Delinquent",
+    "set": {
+      "cardCount": {
+        "official": 122,
+        "total": 126
+      },
+      "id": "xy9",
+      "logo": "https://assets.tcgdex.net/en/xy/xy9/logo",
+      "name": "BREAKpoint",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy9/symbol"
+    },
+    "effect": "Discard any Stadium card in play. If you do, your opponent discards 3 cards from his or her hand.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-29T10:22:40+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy9-98a",
+    "localId": "98a",
+    "name": "Delinquent",
+    "set": {
+      "cardCount": {
+        "official": 122,
+        "total": 126
+      },
+      "id": "xy9",
+      "logo": "https://assets.tcgdex.net/en/xy/xy9/logo",
+      "name": "BREAKpoint",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy9/symbol"
+    },
+    "effect": "Discard any Stadium card in play. If you do, your opponent discards 3 cards from his or her hand.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-29T10:22:40+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy9-98b",
+    "localId": "98b",
+    "name": "Delinquent",
+    "set": {
+      "cardCount": {
+        "official": 122,
+        "total": 126
+      },
+      "id": "xy9",
+      "logo": "https://assets.tcgdex.net/en/xy/xy9/logo",
+      "name": "BREAKpoint",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy9/symbol"
+    },
+    "effect": "Discard any Stadium card in play. If you do, your opponent discards 3 cards from his or her hand.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-29T10:22:40+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy9-109",
+    "localId": "109",
+    "name": "Puzzle of Time",
+    "set": {
+      "cardCount": {
+        "official": 122,
+        "total": 126
+      },
+      "id": "xy9",
+      "logo": "https://assets.tcgdex.net/en/xy/xy9/logo",
+      "name": "BREAKpoint",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy9/symbol"
+    },
+    "effect": "You may play 2 Puzzle of Time cards at once.\n\n• If you played 1 card, look at the top 3 cards of your deck and put them back in any order.\n• If you played 2 cards, put 2 cards from your discard pile into your hand.",
+    "trainerType": "Item",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-16T21:15:45+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm12-83",
+    "localId": "83",
+    "name": "Duskull",
+    "set": {
+      "cardCount": {
+        "official": 236,
+        "total": 271
+      },
+      "id": "sm12",
+      "logo": "https://assets.tcgdex.net/en/sm/sm12/logo",
+      "name": "Cosmic Eclipse",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm12/symbol"
+    },
+    "hp": 40,
+    "types": ["Psychic"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Spiritborne Evolution",
+        "effect": "Once during your turn (before your attack), you may discard 3 cards from your hand. If you do, search your deck for a card that evolves from this Pokémon and put it onto this Pokémon to evolve it. Then, shuffle your deck."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Psychic"],
+        "name": "Ominous Eyes",
+        "effect": "Put 2 damage counters on 1 of your opponent’s Pokémon."
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-08-16T22:11:28+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm12-194",
+    "localId": "194",
+    "name": "Island Challenge Amulet",
+    "set": {
+      "cardCount": {
+        "official": 236,
+        "total": 271
+      },
+      "id": "sm12",
+      "logo": "https://assets.tcgdex.net/en/sm/sm12/logo",
+      "name": "Cosmic Eclipse",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm12/symbol"
+    },
+    "effect": "The Pokémon-GX or Pokémon-EX this card is attached to gets -100 HP, and when it is Knocked Out by damage from an opponent’s attack, that player takes 1 fewer Prize card.",
+    "trainerType": "Tool",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-16T22:11:28+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm12-265",
+    "localId": "265",
+    "name": "Island Challenge Amulet",
+    "set": {
+      "cardCount": {
+        "official": 236,
+        "total": 271
+      },
+      "id": "sm12",
+      "logo": "https://assets.tcgdex.net/en/sm/sm12/logo",
+      "name": "Cosmic Eclipse",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm12/symbol"
+    },
+    "effect": "The Pokémon-GX or Pokémon-EX this card is attached to gets -100 HP, and when it is Knocked Out by damage from an opponent’s attack, that player takes 1 fewer Prize card.",
+    "trainerType": "Tool",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-16T22:11:28+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "swsh2-165",
+    "localId": "165",
+    "name": "Scoop Up Net",
+    "set": {
+      "cardCount": {
+        "official": 192,
+        "total": 209
+      },
+      "id": "swsh2",
+      "logo": "https://assets.tcgdex.net/en/swsh/swsh2/logo",
+      "name": "Rebel Clash",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swsh2/symbol"
+    },
+    "effect": "Put 1 of your Pokémon that isn't a Pokémon V or a Pokémon-GX into your hand. (Discard all attached cards.)",
+    "trainerType": "Item",
+    "regulationMark": "D",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T17:19:17+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "swsh2-207",
+    "localId": "207",
+    "name": "Scoop Up Net",
+    "set": {
+      "cardCount": {
+        "official": 192,
+        "total": 209
+      },
+      "id": "swsh2",
+      "logo": "https://assets.tcgdex.net/en/swsh/swsh2/logo",
+      "name": "Rebel Clash",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swsh2/symbol"
+    },
+    "effect": "Put 1 of your Pokémon that isn't a Pokémon V or a Pokémon-GX into your hand. (Discard all attached cards.)",
+    "trainerType": "Item",
+    "regulationMark": "D",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T17:19:17+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swshp-SWSH022",
+    "localId": "SWSH022",
+    "name": "Flapple",
+    "set": {
+      "cardCount": {
+        "official": 307,
+        "total": 307
+      },
+      "id": "swshp",
+      "logo": "https://assets.tcgdex.net/en/swsh/swshp/logo",
+      "name": "SWSH Black Star Promos",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swshp/symbol"
+    },
+    "hp": 80,
+    "types": ["Grass"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Apple Drop",
+        "effect": "Once during your turn, you may put 2 damage counters on 1 of your opponent's Pokémon. If you placed any damage counters in this way, shuffle this Pokémon and all attached cards into your deck."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Acid Spray",
+        "effect": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon.",
+        "damage": 60
+      }
+    ],
+    "regulationMark": "D",
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-09-03T15:19:07Z"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy7-74",
+    "localId": "74",
+    "name": "Forest of Giant Plants",
+    "set": {
+      "cardCount": {
+        "official": 98,
+        "total": 101
+      },
+      "id": "xy7",
+      "logo": "https://assets.tcgdex.net/en/xy/xy7/logo",
+      "name": "Ancient Origins",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy7/symbol"
+    },
+    "effect": "Each player's Grass Pokémon can evolve during his or her first turn or the turn he or she plays those Pokémon.",
+    "trainerType": "Stadium",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2025-08-16T20:39:55Z"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy7-75",
+    "localId": "75",
+    "name": "Hex Maniac",
+    "set": {
+      "cardCount": {
+        "official": 98,
+        "total": 101
+      },
+      "id": "xy7",
+      "logo": "https://assets.tcgdex.net/en/xy/xy7/logo",
+      "name": "Ancient Origins",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy7/symbol"
+    },
+    "effect": "Until the end of your opponent's next turn, each Pokémon in play, in each player's hand, and in each player's discard pile has no Abilities. (This includes cards that come into play on that turn.)",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2025-08-16T20:39:55Z"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy7-75a",
+    "localId": "75a",
+    "name": "Hex Maniac",
+    "set": {
+      "cardCount": {
+        "official": 98,
+        "total": 101
+      },
+      "id": "xy7",
+      "logo": "https://assets.tcgdex.net/en/xy/xy7/logo",
+      "name": "Ancient Origins",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy7/symbol"
+    },
+    "effect": "Until the end of your opponent's next turn, each Pokémon in play, in each player's hand, and in each player's discard pile has no Abilities. (This includes cards that come into play on that turn.)",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2025-08-16T20:39:55Z"
+  },
+  {
+    "category": "Trainer",
+    "id": "bw9-101",
+    "localId": "101",
+    "name": "Ghetsis",
+    "set": {
+      "cardCount": {
+        "official": 116,
+        "total": 122
+      },
+      "id": "bw9",
+      "logo": "https://assets.tcgdex.net/en/bw/bw9/logo",
+      "name": "Plasma Freeze",
+      "symbol": "https://assets.tcgdex.net/univ/bw/bw9/symbol"
+    },
+    "effect": "Your opponent reveals his or her hand and shuffles all Item cards found there into his or her deck. Then, draw a number of cards equal to the number of Item cards your opponent shuffled into his or her deck.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-29T10:22:08+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "bw9-115",
+    "localId": "115",
+    "name": "Ghetsis",
+    "set": {
+      "cardCount": {
+        "official": 116,
+        "total": 122
+      },
+      "id": "bw9",
+      "logo": "https://assets.tcgdex.net/en/bw/bw9/logo",
+      "name": "Plasma Freeze",
+      "symbol": "https://assets.tcgdex.net/univ/bw/bw9/symbol"
+    },
+    "effect": "Your opponent reveals his or her hand and shuffles all Item cards found there into his or her deck. Then, draw a number of cards equal to the number of Item cards your opponent shuffled into his or her deck.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-14T19:29:30+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm115-58",
+    "localId": "58",
+    "name": "Jessie & James",
+    "set": {
+      "cardCount": {
+        "official": 68,
+        "total": 69
+      },
+      "id": "sm115",
+      "logo": "https://assets.tcgdex.net/en/sm/sm115/logo",
+      "name": "Hidden Fates",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm115/symbol"
+    },
+    "effect": "Each player discards 2 cards from their hand. Your opponent discards first.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T22:01:16+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm115-68",
+    "localId": "68",
+    "name": "Jessie & James",
+    "set": {
+      "cardCount": {
+        "official": 68,
+        "total": 69
+      },
+      "id": "sm115",
+      "logo": "https://assets.tcgdex.net/en/sm/sm115/logo",
+      "name": "Hidden Fates",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm115/symbol"
+    },
+    "effect": "Each player discards 2 cards from their hand. Your opponent discards first.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-29T10:24:02+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm115-60",
+    "localId": "60",
+    "name": "Lt. Surge’s Strategy",
+    "set": {
+      "cardCount": {
+        "official": 68,
+        "total": 69
+      },
+      "id": "sm115",
+      "logo": "https://assets.tcgdex.net/en/sm/sm115/logo",
+      "name": "Hidden Fates",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm115/symbol"
+    },
+    "effect": "You can play this card only if you have more Prize cards remaining than your opponent.\n\nDuring this turn, you can play 3 Supporter cards (including this card).",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-08-20T22:01:16+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy4-99",
+    "localId": "99",
+    "name": "Lysandre's Trump Card",
+    "set": {
+      "cardCount": {
+        "official": 119,
+        "total": 124
+      },
+      "id": "xy4",
+      "logo": "https://assets.tcgdex.net/en/xy/xy4/logo",
+      "name": "Phantom Forces",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy4/symbol"
+    },
+    "effect": "Each player shuffles all cards in his or her discard pile into his or her deck (except for Lysandre's Trump Card).",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-16T21:12:31+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy4-118",
+    "localId": "118",
+    "name": "Lysandre's Trump Card",
+    "set": {
+      "cardCount": {
+        "official": 119,
+        "total": 124
+      },
+      "id": "xy4",
+      "logo": "https://assets.tcgdex.net/en/xy/xy4/logo",
+      "name": "Phantom Forces",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy4/symbol"
+    },
+    "effect": "Each player shuffles all cards in his or her discard pile into his or her deck (except for Lysandre's Trump Card).",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-16T21:12:31+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "smp-SM85",
+    "localId": "SM85",
+    "name": "Marshadow",
+    "set": {
+      "cardCount": {
+        "official": 248,
+        "total": 248
+      },
+      "id": "smp",
+      "logo": "https://assets.tcgdex.net/en/sm/smp/logo",
+      "name": "SM Black Star Promos",
+      "symbol": "https://assets.tcgdex.net/univ/sm/smp/symbol"
+    },
+    "hp": 70,
+    "types": ["Psychic"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Let Loose",
+        "effect": "When you play this Pokémon from your hand onto your Bench during your turn, you may have each player shuffle their hand into their deck and draw 4 cards."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Psychic", "Colorless"],
+        "name": "Shadow Punch",
+        "effect": "This attack’s damage isn’t affected by Resistance.",
+        "damage": 30
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-10-18T20:45:37+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy5-133",
+    "localId": "133",
+    "name": "Maxie's Hidden Ball Trick",
+    "set": {
+      "cardCount": {
+        "official": 160,
+        "total": 164
+      },
+      "id": "xy5",
+      "logo": "https://assets.tcgdex.net/en/xy/xy5/logo",
+      "name": "Primal Clash",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy5/symbol"
+    },
+    "effect": "You can play this card only when it is the last card in your hand.\n\nPut a {F} Pokémon from your discard pile onto your Bench. Then, draw 5 cards.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-04-11T21:45:46+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy5-158",
+    "localId": "158",
+    "name": "Maxie's Hidden Ball Trick",
+    "set": {
+      "cardCount": {
+        "official": 160,
+        "total": 164
+      },
+      "id": "xy5",
+      "logo": "https://assets.tcgdex.net/en/xy/xy5/logo",
+      "name": "Primal Clash",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy5/symbol"
+    },
+    "effect": "You can play this card only when it is the last card in your hand.\n\nPut a {F} Pokémon from your discard pile onto your Bench. Then, draw 5 cards.",
+    "trainerType": "Supporter",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-04-11T21:45:46+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swsh7-185",
+    "localId": "185",
+    "name": "Medicham V",
+    "set": {
+      "cardCount": {
+        "official": 203,
+        "total": 237
+      },
+      "id": "swsh7",
+      "logo": "https://assets.tcgdex.net/en/swsh/swsh7/logo",
+      "name": "Evolving Skies",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swsh7/symbol"
+    },
+    "hp": 210,
+    "types": ["Fighting"],
+    "stage": "Basic",
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Yoga Loop",
+        "effect": "Put 2 damage counters on 1 of your opponent's Pokémon. If your opponent's Pokémon is Knocked Out by this attack, take another turn after this one. (Skip Pokémon Checkup.) If 1 of your Pokémon used Yoga Loop during your last turn, this attack can't be used."
+      },
+      {
+        "cost": ["Fighting", "Colorless", "Colorless"],
+        "name": "Smash Uppercut",
+        "effect": "This attack's damage isn't affected by Resistance.",
+        "damage": 100
+      }
+    ],
+    "regulationMark": "E",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-07-02T11:23:06+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swsh7-186",
+    "localId": "186",
+    "name": "Medicham V",
+    "set": {
+      "cardCount": {
+        "official": 203,
+        "total": 237
+      },
+      "id": "swsh7",
+      "logo": "https://assets.tcgdex.net/en/swsh/swsh7/logo",
+      "name": "Evolving Skies",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swsh7/symbol"
+    },
+    "hp": 210,
+    "types": ["Fighting"],
+    "stage": "Basic",
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Yoga Loop",
+        "effect": "Put 2 damage counters on 1 of your opponent's Pokémon. If your opponent's Pokémon is Knocked Out by this attack, take another turn after this one. (Skip Pokémon Checkup.) If 1 of your Pokémon used Yoga Loop during your last turn, this attack can't be used."
+      },
+      {
+        "cost": ["Fighting", "Colorless", "Colorless"],
+        "name": "Smash Uppercut",
+        "effect": "This attack's damage isn't affected by Resistance.",
+        "damage": 100
+      }
+    ],
+    "regulationMark": "E",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-06T11:00:03+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "xy2-23",
+    "localId": "23",
+    "name": "Milotic",
+    "set": {
+      "cardCount": {
+        "official": 106,
+        "total": 110
+      },
+      "id": "xy2",
+      "logo": "https://assets.tcgdex.net/en/xy/xy2/logo",
+      "name": "Flashfire",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy2/symbol"
+    },
+    "hp": 100,
+    "types": ["Water"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Energy Grace",
+        "effect": "Once during your turn (before your attack), you may Knock Out this Pokémon. If you do, attach 3 basic Energy cards from your discard pile to 1 of your Pokémon (excluding Pokémon-EX)."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Water", "Colorless", "Colorless"],
+        "name": "Waterfall",
+        "damage": 60
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-16T21:08:41+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm5-114",
+    "localId": "114",
+    "name": "Oranguru",
+    "set": {
+      "cardCount": {
+        "official": 156,
+        "total": 173
+      },
+      "id": "sm5",
+      "logo": "https://assets.tcgdex.net/en/sm/sm5/logo",
+      "name": "Ultra Prism",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm5/symbol"
+    },
+    "hp": 120,
+    "types": ["Colorless"],
+    "stage": "Basic",
+    "attacks": [
+      {
+        "cost": ["Colorless"],
+        "name": "Resource Management",
+        "effect": "Put 3 cards from your discard pile on the bottom of your deck in any order."
+      },
+      {
+        "cost": ["Colorless", "Colorless", "Colorless"],
+        "name": "Profound Knowledge",
+        "effect": "Your opponent’s Active Pokémon is now Confused.",
+        "damage": 60
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T17:18:47+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "xy1-124",
+    "localId": "124",
+    "name": "Red Card",
+    "set": {
+      "cardCount": {
+        "official": 146,
+        "total": 146
+      },
+      "id": "xy1",
+      "logo": "https://assets.tcgdex.net/en/xy/xy1/logo",
+      "name": "XY",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy1/symbol"
+    },
+    "effect": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
+    "trainerType": "Item",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-15T22:53:34+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "g1-71",
+    "localId": "71",
+    "name": "Red Card",
+    "set": {
+      "cardCount": {
+        "official": 83,
+        "total": 117
+      },
+      "id": "g1",
+      "logo": "https://assets.tcgdex.net/en/xy/g1/logo",
+      "name": "Generations",
+      "symbol": "https://assets.tcgdex.net/univ/xy/g1/symbol"
+    },
+    "effect": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
+    "trainerType": "Item",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-19T19:45:04Z"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm11-206",
+    "localId": "206",
+    "name": "Reset Stamp",
+    "set": {
+      "cardCount": {
+        "official": 236,
+        "total": 258
+      },
+      "id": "sm11",
+      "logo": "https://assets.tcgdex.net/en/sm/sm11/logo",
+      "name": "Unified Minds",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm11/symbol"
+    },
+    "effect": "Your opponent shuffles their hand into their deck and draws a card for each of their remaining Prize cards.",
+    "trainerType": "Item",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-14T19:53:06+01:00"
+  },
+  {
+    "category": "Trainer",
+    "id": "sm11-253",
+    "localId": "253",
+    "name": "Reset Stamp",
+    "set": {
+      "cardCount": {
+        "official": 236,
+        "total": 258
+      },
+      "id": "sm11",
+      "logo": "https://assets.tcgdex.net/en/sm/sm11/logo",
+      "name": "Unified Minds",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm11/symbol"
+    },
+    "effect": "Your opponent shuffles their hand into their deck and draws a card for each of their remaining Prize cards.",
+    "trainerType": "Item",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-14T19:53:06+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "xy6-77",
+    "localId": "77",
+    "name": "Shaymin EX",
+    "set": {
+      "cardCount": {
+        "official": 108,
+        "total": 112
+      },
+      "id": "xy6",
+      "logo": "https://assets.tcgdex.net/en/xy/xy6/logo",
+      "name": "Roaring Skies",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy6/symbol"
+    },
+    "hp": 110,
+    "types": ["Colorless"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Set Up",
+        "effect": "When you play this Pokémon from your hand onto your Bench, you may draw cards until you have 6 cards in your hand."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Sky Return",
+        "effect": "Return this Pokémon and all cards attached to it to your hand.",
+        "damage": 30
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2025-08-16T20:39:55Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "xy6-77a",
+    "localId": "77a",
+    "name": "Shaymin EX",
+    "set": {
+      "cardCount": {
+        "official": 108,
+        "total": 112
+      },
+      "id": "xy6",
+      "logo": "https://assets.tcgdex.net/en/xy/xy6/logo",
+      "name": "Roaring Skies",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy6/symbol"
+    },
+    "hp": 110,
+    "types": ["Colorless"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Set Up",
+        "effect": "When you play this Pokémon from your hand onto your Bench, you may draw cards until you have 6 cards in your hand."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Sky Return",
+        "effect": "Return this Pokémon and all cards attached to it to your hand.",
+        "damage": 30
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-09-06T11:00:03+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "xy6-106",
+    "localId": "106",
+    "name": "Shaymin EX",
+    "set": {
+      "cardCount": {
+        "official": 108,
+        "total": 112
+      },
+      "id": "xy6",
+      "logo": "https://assets.tcgdex.net/en/xy/xy6/logo",
+      "name": "Roaring Skies",
+      "symbol": "https://assets.tcgdex.net/univ/xy/xy6/symbol"
+    },
+    "hp": 110,
+    "types": ["Colorless"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Set Up",
+        "effect": "When you play this Pokémon from your hand onto your Bench, you may draw cards until you have 6 cards in your hand."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Sky Return",
+        "effect": "Return this Pokémon and all cards attached to it to your hand.",
+        "damage": 30
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2025-08-16T20:39:55Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm8-90",
+    "localId": "90",
+    "name": "Unown",
+    "set": {
+      "cardCount": {
+        "official": 214,
+        "total": 236
+      },
+      "id": "sm8",
+      "logo": "https://assets.tcgdex.net/en/sm/sm8/logo",
+      "name": "Lost Thunder",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm8/symbol"
+    },
+    "hp": 60,
+    "types": ["Psychic"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "DAMAGE",
+        "effect": "Once during your turn (before your attack), if this Pokémon is your Active Pokémon, and if there are 66 or more damage counters on your Benched Pokémon, you may use this Ability. If you do, you win this game."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Psychic"],
+        "name": "Hidden Power",
+        "damage": 10
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-19T19:10:03Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm8-91",
+    "localId": "91",
+    "name": "Unown",
+    "set": {
+      "cardCount": {
+        "official": 214,
+        "total": 236
+      },
+      "id": "sm8",
+      "logo": "https://assets.tcgdex.net/en/sm/sm8/logo",
+      "name": "Lost Thunder",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm8/symbol"
+    },
+    "hp": 60,
+    "types": ["Psychic"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "HAND",
+        "effect": "Once during your turn (before your attack), if this Pokémon is your Active Pokémon, and if you have 35 or more cards in your hand, you may use this Ability. If you do, you win this game."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Psychic"],
+        "name": "Hidden Power",
+        "damage": 10
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-19T19:10:03Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm6-83",
+    "localId": "83",
+    "name": "Flabébé",
+    "set": {
+      "cardCount": {
+        "official": 131,
+        "total": 146
+      },
+      "id": "sm6",
+      "logo": "https://assets.tcgdex.net/en/sm/sm6/logo",
+      "name": "Forbidden Light",
+      "symbol": "https://assets.tcgdex.net/univ/sm/sm6/symbol"
+    },
+    "hp": 30,
+    "types": ["Fairy"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Evolutionary Advantage",
+        "effect": "If you go second, this Pokémon can evolve during your first turn."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Fairy"],
+        "name": "Tackle",
+        "damage": 10
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-19T20:08:47Z"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swsh2-22",
+    "localId": "22",
+    "name": "Flapple",
+    "set": {
+      "cardCount": {
+        "official": 192,
+        "total": 209
+      },
+      "id": "swsh2",
+      "logo": "https://assets.tcgdex.net/en/swsh/swsh2/logo",
+      "name": "Rebel Clash",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swsh2/symbol"
+    },
+    "hp": 80,
+    "types": ["Grass"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Apple Drop",
+        "effect": "Once during your turn, you may put 2 damage counters on 1 of your opponent's Pokémon. If you placed any damage counters in this way, shuffle this Pokémon and all attached cards into your deck."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Acid Spray",
+        "effect": "Flip a coin. If heads, discard an Energy from your opponent's Active Pokémon.",
+        "damage": 60
+      }
+    ],
+    "regulationMark": "D",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-08-20T17:19:17+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swsh4.5sv-SV013",
+    "localId": "SV013",
+    "name": "Flapple",
+    "set": {
+      "cardCount": {
+        "official": 122,
+        "total": 122
+      },
+      "id": "swsh4.5sv",
+      "name": "Shining Fates Shiny Vault"
+    },
+    "hp": 80,
+    "types": ["Grass"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Apple Drop",
+        "effect": "Once during your turn, you may put 2 damage counters on 1 of your opponent's Pokémon. If you placed any damage counters in this way, shuffle this Pokémon and all attached cards into your deck."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Acid Spray",
+        "effect": "Flip a coin. If heads, discard an Energy from your opponent's Active Pokémon.",
+        "damage": 60
+      }
+    ],
+    "regulationMark": "D",
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-08-16T00:44:00+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swsh10tg-TG02",
+    "localId": "TG02",
+    "name": "Flapple",
+    "set": {
+      "cardCount": {
+        "official": 30,
+        "total": 30
+      },
+      "id": "swsh10tg",
+      "name": "Astral Radiance Trainer Gallery"
+    },
+    "hp": 80,
+    "types": ["Grass"],
+    "stage": "Stage1",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Apple Drop",
+        "effect": "Once during your turn, you may put 2 damage counters on 1 of your opponent's Pokémon. If you placed any damage counters in this way, shuffle this Pokémon and all attached cards into your deck."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Acid Spray",
+        "effect": "Flip a coin. If heads, discard an Energy from your opponent's Active Pokémon.",
+        "damage": 60
+      }
+    ],
+    "regulationMark": "D",
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-08-14T19:48:09+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "sm3.5-45",
+    "localId": "45",
+    "name": "Marshadow",
+    "set": {
+      "cardCount": {
+        "official": 73,
+        "total": 78
+      },
+      "id": "sm3.5",
+      "name": "Shining Legends"
+    },
+    "hp": 70,
+    "types": ["Psychic"],
+    "stage": "Basic",
+    "abilities": [
+      {
+        "type": "Ability",
+        "name": "Let Loose",
+        "effect": "When you play this Pokémon from your hand onto your Bench during your turn, you may have each player shuffle their hand into their deck and draw 4 cards."
+      }
+    ],
+    "attacks": [
+      {
+        "cost": ["Psychic", "Colorless"],
+        "name": "Shadow Punch",
+        "effect": "This attack’s damage isn’t affected by Resistance.",
+        "damage": 30
+      }
+    ],
+    "legal": {
+      "standard": false,
+      "expanded": true
+    },
+    "updated": "2026-08-20T17:18:26+01:00"
+  },
+  {
+    "category": "Pokemon",
+    "id": "swsh7-83",
+    "localId": "83",
+    "name": "Medicham V",
+    "set": {
+      "cardCount": {
+        "official": 203,
+        "total": 237
+      },
+      "id": "swsh7",
+      "logo": "https://assets.tcgdex.net/en/swsh/swsh7/logo",
+      "name": "Evolving Skies",
+      "symbol": "https://assets.tcgdex.net/univ/swsh/swsh7/symbol"
+    },
+    "hp": 210,
+    "types": ["Fighting"],
+    "stage": "Basic",
+    "attacks": [
+      {
+        "cost": ["Colorless", "Colorless"],
+        "name": "Yoga Loop",
+        "effect": "Put 2 damage counters on 1 of your opponent's Pokémon. If your opponent's Pokémon is Knocked Out by this attack, take another turn after this one. (Skip Pokémon Checkup.) If 1 of your Pokémon used Yoga Loop during your last turn, this attack can't be used."
+      },
+      {
+        "cost": ["Fighting", "Colorless", "Colorless"],
+        "name": "Smash Uppercut",
+        "effect": "This attack's damage isn't affected by Resistance.",
+        "damage": 100
+      }
+    ],
+    "regulationMark": "E",
+    "legal": {
+      "standard": false,
+      "expanded": false
+    },
+    "updated": "2026-07-02T11:23:06+01:00"
+  }
+]

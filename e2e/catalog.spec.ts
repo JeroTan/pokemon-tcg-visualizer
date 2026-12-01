@@ -30,7 +30,7 @@ async function mockCatalog(page: Page, requests: URL[]) {
     else if (url.pathname.endsWith("/cards")) {
       const name = url.searchParams.get("name");
       if (name === "missing") data = [];
-      else if (name?.includes("Boss")) data = bossOrders;
+      else if (name?.toLowerCase().includes("orders")) data = bossOrders;
       else if (url.searchParams.get("category") === "Energy")
         data = [{ id: "tk-ex-latia-10", localId: "10", name: "Fire Energy" }];
       else {
@@ -200,7 +200,9 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
       .every(
         (url) =>
           url.searchParams.has("pagination:page") &&
-          url.searchParams.get("pagination:itemsPerPage") === "48",
+          ["48", "100"].includes(
+            url.searchParams.get("pagination:itemsPerPage") ?? "",
+          ),
       ),
   ).toBe(true);
   await page.screenshot({

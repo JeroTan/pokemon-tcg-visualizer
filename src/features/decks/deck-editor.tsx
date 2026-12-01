@@ -1,3 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { cardQuery } from "@/features/catalog/catalog-queries";
+import { useFormatLegality } from "./use-format-legality";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -52,6 +55,11 @@ function Editor({
   store: DeckStore;
 }) {
   const [deck, setDeck] = useState<Deck>();
+  const queryClient = useQueryClient();
+  const legality = useFormatLegality(
+    deck?.entries ?? [],
+    deck?.format ?? "standard",
+  );
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -141,7 +149,62 @@ function Editor({
       if (mounted.current) setBusy(false);
     }
   }
-  const violations = deck ? validateConstruction(deck.entries) : [];
+  async function refreshCards() {
+    if (!deck || busy) return;
+    setBusy(true);
+    setError("");
+    setSaved("");
+    try {
+      await queryClient.invalidateQueries({
+        queryKey: ["catalog", "card"],
+        refetchType: "none",
+      });
+      // Fetch everything first so failures leave the saved Deck unchanged.
+      const cards = await Promise.all(
+        deck.entries.map((e) =>
+          queryClient.fetchQuery({ ...cardQuery(e.cardId), staleTime: 0 }),
+        ),
+      );
+      await queryClient.invalidateQueries({
+        queryKey: ["catalog", "printing-ids"],
+        refetchType: "none",
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["catalog", "printings"],
+      });
+      const updated = await store.refreshSnapshots(deck.id, cards);
+      if (mounted.current) {
+        setDeck(updated);
+        setSaved("Card data refreshed.");
+      }
+    } catch {
+      if (mounted.current)
+        setError(
+          "Card data could not be refreshed. Your saved snapshots are unchanged. Try again.",
+        );
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  const violations = deck
+    ? [...validateConstruction(deck.entries), ...legality.violations]
+    : [];
+  const dataDate = deck?.entries
+    .map((e) => e.snapshot.updated?.slice(0, 10))
+    .filter((date): date is string => !!date)
+    .sort()[0];
+  const legalityAnnouncement = [
+    legality.violations.map((v) => v.message).join(" "),
+    legality.pending ? `Checking… ${legality.pendingNames.join(", ")}.` : "",
+    legality.error
+      ? `Couldn’t check ${legality.incompleteNames.join(", ")}.`
+      : "",
+    !legality.pending && !legality.error && !legality.violations.length
+      ? "No Format legality violations."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div className="space-y-8">
       <Button asChild>
@@ -203,7 +266,11 @@ function Editor({
                 <CaretDown size={20} aria-hidden="true" />
               </Button>
             </div>
-            <DeckStatus violations={violations} />
+            <DeckStatus
+              violations={violations}
+              pending={legality.pending}
+              incomplete={legality.error}
+            />
             <p className="text-display font-bold tabular-nums">
               {deckCounts(deck).total}/60
               <span className="label ml-2">Cards</span>
@@ -220,7 +287,20 @@ function Editor({
                 }}
                 disabled={busy}
               />
-              <DeckChecks violations={violations} />
+              <Button
+                disabled={busy || !deck.entries.length}
+                onClick={() => void refreshCards()}
+              >
+                Refresh card data
+              </Button>
+              <DeckChecks
+                violations={violations}
+                updated={dataDate}
+                pendingNames={legality.pendingNames}
+                incompleteNames={legality.incompleteNames}
+                pending={legality.pending}
+                incomplete={legality.error}
+              />
             </div>
             <p
               role="status"
@@ -231,14 +311,16 @@ function Editor({
             </p>
             <p
               role="status"
-              aria-label="Construction check updates"
+              aria-label="Deck check updates"
               aria-live="polite"
               className={expanded ? "hidden" : "sr-only xl:hidden"}
             >
-              Construction checks:{" "}
-              {violations.length
-                ? violations.map((violation) => violation.message).join(" ")
-                : "No Construction violations."}
+              Deck checks: Construction:{" "}
+              {validateConstruction(deck.entries)
+                .map((v) => v.message)
+                .join(" ") || "No Construction violations."}
+              {" Format legality: "}
+              {legalityAnnouncement}
             </p>
             {error && (
               <p
@@ -276,6 +358,9 @@ function Editor({
                           <div className="min-w-0 flex-1 basis-32">
                             <p className="break-words font-bold">
                               {snapshot.name}
+                              {snapshot.subtitle
+                                ? ` · ${snapshot.subtitle}`
+                                : ""}
                             </p>
                             <p className="break-words text-ink-muted">
                               {snapshot.setName} · #{snapshot.number}

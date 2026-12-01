@@ -1,0 +1,12 @@
+{
+  "url": "https://api.tcgdex.net/v2/en/cards/sm11-206a",
+  "status": 404,
+  "checked": "2026-12-01",
+  "body": {
+    "type": "https://tcgdex.dev/errors/not-found",
+    "title": "The resource you are trying to reach does not exists",
+    "status": 404,
+    "endpoint": "/en/cards/sm11-206a",
+    "method": "GET"
+  }
+}

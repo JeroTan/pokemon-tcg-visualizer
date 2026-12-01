@@ -1,5 +1,10 @@
 import { InventoryPanel } from "@/features/inventory/inventory-panel";
 import { CardOwnershipImage } from "@/features/inventory/card-ownership-image";
+import { Button } from "@/components/ui/button";
+import { useFormatLegality } from "@/features/decks/use-format-legality";
+import { cardLegality } from "@/features/decks/validate-legality";
+import { expandedBannedCards } from "@/features/decks/expanded-bans";
+import type { Card } from "@/domain/card";
 import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +16,19 @@ import { cardQuery } from "./catalog-queries";
 import { TypeChips } from "./card-tile";
 import { CatalogError } from "./catalog-error";
 
-function Legality({ format, legal }: { format: string; legal?: boolean }) {
+function Legality({
+  format,
+  legal,
+  via,
+  code,
+  pending = false,
+}: {
+  format: string;
+  legal?: boolean;
+  via?: string;
+  code?: string;
+  pending?: boolean;
+}) {
   const Icon = legal === undefined ? Question : legal ? CheckCircle : XCircle;
   return (
     <span
@@ -19,8 +36,101 @@ function Legality({ format, legal }: { format: string; legal?: boolean }) {
     >
       <Icon size={20} aria-hidden="true" />
       {format}:{" "}
-      {legal === undefined ? "Unknown" : legal ? "Legal" : "Not legal"}
+      {pending
+        ? "Checking…"
+        : code === "L4"
+          ? "Banned (L4)"
+          : legal === undefined
+            ? "Unknown"
+            : legal
+              ? `Legal${via ? ` via ${via}` : ""}`
+              : "Not legal"}
     </span>
+  );
+}
+function ReprintLegality({ card }: { card: Card }) {
+  const entries = [{ cardId: card.id, qty: 1, snapshot: card }];
+  const standardCheck = useFormatLegality(entries, "standard");
+  const expandedCheck = useFormatLegality(entries, "expanded");
+  const standard = cardLegality(
+    card,
+    "standard",
+    standardCheck.printings,
+    expandedBannedCards,
+  );
+  const expanded = cardLegality(
+    card,
+    "expanded",
+    expandedCheck.printings,
+    expandedBannedCards,
+  );
+  const error = standardCheck.error || expandedCheck.error;
+  return (
+    <div>
+      <h3 className="mb-3">Format Legality</h3>
+      <div
+        className="flex flex-wrap gap-2"
+        role="status"
+        aria-label="Card Format Legality"
+      >
+        <Legality
+          format="Standard"
+          legal={
+            !standardCheck.pending && !standardCheck.error
+              ? standard.legal
+              : undefined
+          }
+          pending={standardCheck.pending}
+          code={
+            !standardCheck.pending && !standardCheck.error
+              ? standard.code
+              : undefined
+          }
+          via={standard.via}
+        />
+        <Legality
+          format="Expanded"
+          legal={
+            !expandedCheck.pending && !expandedCheck.error
+              ? expanded.legal
+              : undefined
+          }
+          pending={expandedCheck.pending}
+          code={
+            !expandedCheck.pending && !expandedCheck.error
+              ? expanded.code
+              : undefined
+          }
+          via={expanded.via}
+        />
+      </div>
+      {((standard.via && !standardCheck.pending && !standardCheck.error) ||
+        (expanded.via && !expandedCheck.pending && !expandedCheck.error)) && (
+        <p className="mt-3 text-ink-muted">
+          Legal via reprint: a legal printing in the same reprint group makes
+          this Card legal.
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="mt-3 text-ink-muted">
+          Reprint data could not be checked.{" "}
+          <Button
+            type="button"
+            onClick={() => {
+              void standardCheck.retry();
+              void expandedCheck.retry();
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+      <p className="mt-3 text-ink-muted">
+        Data updated{" "}
+        {card.updated ? card.updated.slice(0, 10) : "date not supplied"} ·
+        TCGdex
+      </p>
+    </div>
   );
 }
 export default function CardPage({ profileId }: { profileId: string }) {
@@ -96,6 +206,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
                   </span>
                 ))}
             </div>
+            {card.subtitle && <p className="text-ink-muted">{card.subtitle}</p>}
             <TypeChips types={card.types} />
             <dl className="space-y-4">
               {[
@@ -110,18 +221,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
                 </div>
               ))}
             </dl>
-            <div>
-              <h3 className="mb-3">Format Legality</h3>
-              <div className="flex flex-wrap gap-2">
-                <Legality format="Standard" legal={card.legal.standard} />
-                <Legality format="Expanded" legal={card.legal.expanded} />
-              </div>
-              <p className="mt-3 text-ink-muted">
-                Data updated{" "}
-                {card.updated ? card.updated.slice(0, 10) : "date not supplied"}{" "}
-                · TCGdex
-              </p>
-            </div>
+            <ReprintLegality key={card.id} card={card} />
             <InventoryPanel profileId={profileId} card={card} />
             <div ref={addPanel} tabIndex={-1}>
               <AddToDeckPanel profileId={profileId} card={card} />
