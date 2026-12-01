@@ -1,3 +1,4 @@
+import { cardCategories } from "@/domain/card";
 import {
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import {
 import {
   Outlet,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
@@ -38,13 +40,20 @@ export default function InventoryPage() {
   const [params, setParams] = useSearchParams();
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const [drawer, setDrawer] = useState(false);
-  const saved = useRef<{ y: number; id: string } | undefined>(undefined);
+  const saved = useRef<{ y: number; id: string; add?: boolean } | undefined>(
+    undefined,
+  );
   const filters = useMemo<CardFilters>(
     () => ({
       name: params.get("name") || undefined,
-      category: (["Pokemon", "Trainer", "Energy"] as const).find(
-        (value) => value === params.get("category"),
+      category: cardCategories.find(
+        (value) =>
+          value ===
+          (params.get("category") === "Pokemon"
+            ? "Pokémon"
+            : params.get("category")),
       ),
       types: pokemonTypes.filter((type) =>
         params.getAll("type").includes(type),
@@ -97,8 +106,8 @@ export default function InventoryPage() {
     const frame = requestAnimationFrame(() => {
       window.scrollTo({ top: position.y, behavior: "instant" });
       document
-        .querySelector<HTMLAnchorElement>(
-          `[data-card-id="${CSS.escape(position.id)}"]`,
+        .querySelector<HTMLElement>(
+          `[${position.add ? "data-add-card-id" : "data-card-id"}="${CSS.escape(position.id)}"]`,
         )
         ?.focus({ preventScroll: true });
     });
@@ -202,6 +211,15 @@ export default function InventoryPage() {
             <CardGrid
               cards={cards}
               search={location.search}
+              onAdd={(cardId) => {
+                saved.current = { y: window.scrollY, id: cardId, add: true };
+                navigate(
+                  `/inventory/card/${encodeURIComponent(cardId)}${location.search}`,
+                  {
+                    state: { catalogOrigin: true, addToDeck: true },
+                  },
+                );
+              }}
               hasNextPage={result.hasNextPage}
               fetchNextPage={loadMore}
               onOpen={(cardId) => {

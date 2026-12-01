@@ -54,6 +54,13 @@ async function mockCatalog(page: Page, requests: URL[]) {
               ...(id.startsWith("base1-") ? charizard : bossDetail),
               id,
               localId: id.split("-").at(-1),
+              set: id.startsWith("base1-")
+                ? charizard.set
+                : {
+                    ...bossDetail.set,
+                    id: id.slice(0, id.lastIndexOf("-")),
+                    name: id.slice(0, id.lastIndexOf("-")),
+                  },
               name: id.startsWith("base1-") ? "Charizard" : "Boss's Orders",
             };
     }
@@ -237,4 +244,94 @@ test("Pocket-only pages continue, and an empty search and failed request offer r
   await expect(
     page.getByRole("heading", { name: "No cards match" }),
   ).toBeVisible();
+});
+
+test("Inventory adds two Boss's Orders printings, zero removes one, and reload keeps the Deck summary", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockCatalog(page, []);
+  await start(page);
+  await page
+    .getByRole("searchbox", { name: "Card Name" })
+    .fill("Boss's Orders");
+  const tiles = page.getByRole("list", { name: "Cards" }).getByRole("listitem");
+  await expect(tiles).toHaveCount(3);
+  // The tile's Add button reaches the independent panel inside the current detail.
+  const tileAdd = tiles
+    .first()
+    .getByRole("button", { name: /Add Boss.*to deck/ });
+  await tileAdd.focus();
+  await tileAdd.press("Enter");
+  let detail = page.getByRole("dialog", { name: "Boss's Orders", exact: true });
+  await detail
+    .getByRole("button", { name: "Create deck", exact: true })
+    .click();
+  const create = page.getByRole("dialog", { name: "Create deck", exact: true });
+  await create
+    .getByRole("textbox", { name: "Deck name (required)" })
+    .fill("Lugia Box");
+  await create
+    .getByRole("button", { name: "Create deck", exact: true })
+    .click();
+  await expect(create).not.toBeVisible();
+  const qty = detail.getByRole("spinbutton");
+  await qty.fill("4");
+  await qty.press("Tab");
+  await detail
+    .getByRole("button", { name: "Add to deck", exact: true })
+    .press("Enter");
+  await expect(
+    detail.getByRole("status").filter({ hasText: "Added" }),
+  ).toContainText("Added 4 × Boss's Orders to Lugia Box.");
+  await page.screenshot({
+    path: testInfo.outputPath("add-to-deck-desktop.png"),
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await expect(tileAdd).toBeFocused();
+  await tiles.nth(1).getByRole("link").click();
+  detail = page.getByRole("dialog", { name: "Boss's Orders", exact: true });
+  await detail
+    .getByRole("button", { name: "Add to deck", exact: true })
+    .click();
+  await expect(
+    detail.getByRole("status").filter({ hasText: "Added" }),
+  ).toContainText("Added 1 × Boss's Orders to Lugia Box.");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Decks", exact: true }).click();
+  await page.getByRole("link", { name: /Lugia Box/ }).click();
+  await expect(page.getByText("5/60", { exact: false })).toBeVisible();
+  await expect(page.getByRole("spinbutton")).toHaveCount(2);
+  const summary = page.getByRole("complementary", { name: "Deck summary" });
+  await expect(summary.locator("dl")).toContainText("Trainer5");
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`deck-editor-${width}.png`),
+      animations: "disabled",
+    });
+  }
+  const first = page.getByRole("spinbutton", {
+    name: "Quantity for Boss's Orders, swsh4.5 58",
+  });
+  await first.fill("0");
+  await first.press("Enter");
+  await expect(page.getByRole("spinbutton")).toHaveCount(1);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Removed" }),
+  ).toHaveText("Removed Boss's Orders, swsh4.5 58 from this Deck.");
+  await expect(
+    page.getByRole("heading", { name: "Cards in this Deck" }),
+  ).toBeFocused();
+  await page.reload();
+  await expect(page.getByText("1/60", { exact: false })).toBeVisible();
+  await expect(page.getByRole("spinbutton")).toHaveValue("1");
+  await expect(summary.locator("dl")).toContainText("Trainer1");
 });

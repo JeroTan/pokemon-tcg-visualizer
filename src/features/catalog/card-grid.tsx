@@ -22,12 +22,14 @@ export function CardGrid({
   hasNextPage,
   fetchNextPage,
   onOpen,
+  onAdd,
 }: {
   cards: CardSummary[];
   search: string;
   hasNextPage: boolean;
   fetchNextPage: () => void;
   onOpen: (id: string) => void;
+  onAdd: (id: string) => void;
 }) {
   const width = useSyncExternalStore(
     subscribe,
@@ -109,7 +111,12 @@ export function CardGrid({
                 aria-setsize={hasNextPage ? -1 : cards.length}
                 onFocusCapture={() => setFocusedRow(row.index)}
               >
-                <CardTile card={card} search={search} onOpen={onOpen} />
+                <CardTile
+                  card={card}
+                  search={search}
+                  onOpen={onOpen}
+                  onAdd={onAdd}
+                />
               </div>
             ))}
         </div>

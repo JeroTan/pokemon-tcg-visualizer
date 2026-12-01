@@ -170,3 +170,115 @@ test("rejects fractional or negative quantities and does not invent missing entr
   );
   expect((await store.getDeck(ash.id, deck.id))?.entries[0].qty).toBe(1);
 });
+
+test("reads existing v2 snapshots as shared Cards without a schema upgrade", async () => {
+  const { createDatabase } = await import("@/lib/db");
+  const { name, ash, store } = await setup();
+  const deck = await store.createDeck(ash.id, {
+    name: "Old Deck",
+    format: "standard",
+  });
+  const db = createDatabase(name);
+  await db.table("decks").put({
+    ...deck,
+    entries: [
+      {
+        cardId: "exu-%3F",
+        qty: 2,
+        snapshot: {
+          name: "Unown",
+          category: "Pokemon",
+          setId: "exu",
+          localId: "%3F",
+          stage: "Basic",
+        },
+      },
+    ],
+  });
+  const expected = {
+    id: "exu-%3F",
+    name: "Unown",
+    category: "Pokémon",
+    number: "?",
+    setId: "exu",
+    setName: "exu",
+    types: [],
+    stage: "Basic",
+    legal: {},
+    attacks: [],
+    abilities: [],
+  };
+  expect(
+    (await store.getDeck(ash.id, deck.id))?.entries[0].snapshot,
+  ).toMatchObject(expected);
+  expect((await store.listDecks(ash.id))[0].entries[0].snapshot).toMatchObject(
+    expected,
+  );
+  await store.setQuantity(deck.id, "exu-%3F", 3);
+  expect(
+    (await createDeckStore(name).getDeck(ash.id, deck.id))?.entries[0].snapshot,
+  ).toMatchObject(expected);
+  expect(db.verno).toBe(2);
+  db.close();
+});
+
+test("stores shared Cards with rules text intact and refreshes their snapshot when adding again", async () => {
+  const { ash, name, store } = await setup();
+  const deck = await store.createDeck(ash.id, {
+    name: "Reprints",
+    format: "standard",
+  });
+  const card = {
+    id: "base1-4",
+    name: "Charizard",
+    category: "Pokémon" as const,
+    setId: "base1",
+    setName: "Base Set",
+    number: "4",
+    types: ["Fire"],
+    legal: { standard: false, expanded: false },
+    attacks: [
+      {
+        name: "Fire Spin",
+        effect:
+          "Discard 2 Energy cards attached to Charizard in order to use this attack.",
+      },
+    ],
+    abilities: [
+      {
+        name: "Energy Burn",
+        effect: "Turn all Energy attached to Charizard into Fire Energy.",
+      },
+    ],
+  };
+  await store.addCard(deck.id, card, 4);
+  const trainer = {
+    ...card,
+    id: "swsh2-154",
+    name: "Boss's Orders",
+    category: "Trainer" as const,
+    number: "154",
+    setId: "swsh2",
+    setName: "Rebel Clash",
+    effect:
+      "Switch 1 of your opponent's Benched Pokémon with their Active Pokémon.",
+    attacks: [],
+    abilities: [],
+  };
+  await store.addCard(deck.id, trainer);
+  const saved = await createDeckStore(name).getDeck(ash.id, deck.id);
+  expect(saved?.entries.map((entry) => entry.snapshot)).toEqual([
+    card,
+    trainer,
+  ]);
+  await store.addCard(deck.id, { ...card, updated: "2026-12-01" });
+  const entry = (await store.getDeck(ash.id, deck.id))?.entries[0];
+  expect(entry).toMatchObject({
+    qty: 5,
+    snapshot: {
+      updated: "2026-12-01",
+      attacks: card.attacks,
+      abilities: card.abilities,
+    },
+  });
+});
