@@ -228,12 +228,13 @@ test("All Cards → Card page → breadcrumb back filters by Set and keeps the s
     .getByRole("link", { name: "Inventory", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Inventory is coming" }),
+    page.getByRole("heading", { level: 1, name: "Inventory", exact: true }),
   ).toBeVisible();
   await expect(
     navigation.getByRole("link", { name: "Inventory", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await page.goto("./#/inventory?name=Boss%27s+Orders&type=Fire&type=Water");
+  // All Cards filters live in the URL; Inventory is a separate owned-Cards screen (issue #14).
+  await page.goto("./#/cards?name=Boss%27s+Orders&type=Fire&type=Water");
   await expect(page).toHaveURL(
     /#\/cards\?name=Boss%27s\+Orders&type=Fire&type=Water$/,
   );

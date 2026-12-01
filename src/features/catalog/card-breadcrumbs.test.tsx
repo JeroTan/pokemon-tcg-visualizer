@@ -39,3 +39,20 @@ test("Card breadcrumbs expose an ordered hierarchy and keyboard navigation to it
   await user.keyboard("{Enter}");
   expect(screen.getByRole("status")).toHaveTextContent("/cards?set=base1");
 });
+
+test("Card page from Inventory starts the trail at Inventory, All Cards unchanged", () => {
+  render(
+    <MemoryRouter initialEntries={["/cards/card/base1-4?from=inventory"]}>
+      <CardBreadcrumbs setId="base1" setName="Base Set" cardName="Charizard" />
+    </MemoryRouter>,
+  );
+  const trail = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
+  const root = trail.getByRole("link", { name: "Inventory" });
+  expect(root).toHaveAttribute("href", "/inventory");
+  expect(trail.queryByRole("link", { name: "All Cards" })).toBeNull();
+  // rest of the trail is unchanged
+  expect(trail.getAllByRole("listitem")).toHaveLength(3);
+  expect(
+    within(trail.getByRole("list")).getByRole("link", { name: "Base Set" }),
+  ).toHaveAttribute("href", "/cards?set=base1");
+});

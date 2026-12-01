@@ -41,7 +41,7 @@ export function CardGrid({
   hasNextPage: boolean;
   fetchNextPage: () => void;
   onOpen: (id: string, layout: CardGridLayout) => void;
-  onAdd: (id: string, layout: CardGridLayout) => void;
+  onAdd?: (id: string, layout: CardGridLayout) => void;
 }) {
   const width = useSyncExternalStore(
     subscribe,
@@ -145,7 +145,7 @@ export function CardGrid({
                   ownedQuantity={ownedQuantities?.[card.id]}
                   search={search}
                   onOpen={(id) => onOpen(id, snapshot())}
-                  onAdd={(id) => onAdd(id, snapshot())}
+                  onAdd={onAdd ? (id) => onAdd(id, snapshot()) : undefined}
                 />
               </div>
             ))}

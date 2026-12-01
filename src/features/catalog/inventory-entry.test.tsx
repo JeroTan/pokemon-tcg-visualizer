@@ -15,15 +15,12 @@ function Destination() {
 
 test.each([
   [
-    "/inventory?name=Boss%27s+Orders&type=Fire&type=Water&set=base1",
-    "/cards?name=Boss%27s+Orders&type=Fire&type=Water&set=base1",
+    "/inventory/card/base1-4?category=Pokemon&type=Fire",
+    "/cards/card/base1-4?category=Pokemon&type=Fire",
   ],
-  [
-    "/inventory/card/exu-%253F?category=Pokemon&type=Psychic",
-    "/cards/card/exu-%253F?category=Pokemon&type=Psychic",
-  ],
+  ["/inventory/card/exu-%253F", "/cards/card/exu-%253F"],
 ])(
-  "old catalog URL %s redirects without changing its id or filters",
+  "old Inventory catalog URL %s redirects to All Cards without changing its id or filters",
   async (oldUrl, newUrl) => {
     render(
       <MemoryRouter initialEntries={[oldUrl]}>
@@ -36,14 +33,3 @@ test.each([
     expect(await screen.findByRole("status")).toHaveTextContent(newUrl);
   },
 );
-
-test("Inventory without catalog filters shows the owned Cards placeholder", () => {
-  render(
-    <MemoryRouter initialEntries={["/inventory"]}>
-      <InventoryEntry />
-    </MemoryRouter>,
-  );
-  expect(
-    screen.getByRole("heading", { name: "Inventory is coming" }),
-  ).toBeVisible();
-});

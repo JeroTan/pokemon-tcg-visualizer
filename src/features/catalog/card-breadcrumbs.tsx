@@ -1,5 +1,5 @@
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 export function CardBreadcrumbs({
   setId,
@@ -11,15 +11,28 @@ export function CardBreadcrumbs({
   cardName: string;
 }) {
   const setUrl = `/cards?${new URLSearchParams({ set: setId })}`;
+  const location = useLocation();
+  // Coming from Inventory re-roots the trail; All Cards stays unchanged.
+  const query = new URLSearchParams(location.search);
+  const state = location.state as
+    | { inventoryOrigin?: boolean; from?: string }
+    | null;
+  const fromInventory =
+    query.get("from") === "inventory" ||
+    query.get("origin") === "inventory" ||
+    state?.inventoryOrigin === true ||
+    state?.from === "inventory";
+  const rootLabel = fromInventory ? "Inventory" : "All Cards";
+  const rootTo = fromInventory ? "/inventory" : "/cards";
   return (
     <nav aria-label="Breadcrumb" className="label mb-6 min-w-0">
       <ol className="hidden min-w-0 items-center gap-3 md:flex">
         <li className="shrink-0">
           <Link
-            to="/cards"
+            to={rootTo}
             className="inline-flex min-h-11 items-center underline underline-offset-4"
           >
-            All Cards
+            {rootLabel}
           </Link>
         </li>
         <li className="flex min-w-0 items-center gap-3">
