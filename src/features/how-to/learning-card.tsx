@@ -95,6 +95,9 @@ export function LearningCard({
         className="learning-card-details space-y-4"
       >
         {topic.body.map((block, index) => renderBlock(block, index))}
+        <p className="mt-4 text-label text-ink-muted">
+          Source: {topic.sources.join(" · ")}
+        </p>
       </div>
       <a
         href={topic.officialLink}

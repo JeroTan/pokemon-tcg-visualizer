@@ -62,6 +62,21 @@ test("Read more disclosure expands and collapses with correct aria-expanded and 
   expect(details).not.toBeVisible();
 });
 
+test("no rendered text contains internal references or developer terms", async () => {
+  const user = userEvent.setup();
+  renderPage();
+  const buttons = screen.getAllByRole("button", { name: /read more/i });
+  for (const button of buttons) {
+    await user.click(button);
+  }
+  const text = document.body.textContent ?? "";
+  expect(text).not.toContain("§");
+  expect(text).not.toContain("GLOSSARY");
+  expect(text).not.toContain("energyType");
+  // Sources render once per card as a muted line.
+  expect(screen.getAllByText(/^Source: /).length).toBe(learningTopics.length);
+});
+
 test("deep link #/how-to/:topicId scrolls to, expands and focuses that card", async () => {
   const scrollIntoView = vi
     .spyOn(Element.prototype, "scrollIntoView")
