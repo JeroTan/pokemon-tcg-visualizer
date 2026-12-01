@@ -11,8 +11,6 @@ const buttonVariants = cva(
         primary: "bg-accent",
         secondary: "bg-surface",
         strong: "bg-blue-600 text-white",
-        accent: "bg-accent",
-        highlight: "bg-accent",
         destructive: "bg-danger text-white",
         ghost: "button-ghost bg-transparent",
       },

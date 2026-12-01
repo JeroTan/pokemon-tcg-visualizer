@@ -2,25 +2,50 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Regression guard for the colour tokens retired by DESIGN.md §2.1.
-// Names are assembled from fragments so this file never itself contains a
-// retired token reference. The singular name is retired, but the scale
-// tokens (…-100/200/300/600/700) are valid, so it must not match when
-// followed by `-`. See also the `local/no-retired-colour-tokens` ESLint rule.
-const RETIRED = [
-  "pa" + "per",
-  "pi" + "nk",
-  "or" + "ange",
-  "te" + "al",
-  "ye" + "llow",
-  "gr" + "een",
-  "re" + "d",
-].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+// Regression guard for colour tokens retired by DESIGN.md §2.1.
+// Only colour USAGES are matched, not bare words: a Tailwind colour utility
+// prefix + retired name, a `var(--retired)`, or a `--retired:` custom-property
+// definition. The retired `blue` name must not match the scale tokens
+// (`blue-100/200/300/600/700`, `bg-blue-100`, `--blue-100:`, …). This file is
+// excluded from the scan by path.
+const RETIRED_NAMES = [
+  "paper-2",
+  "paper",
+  "pink",
+  "orange",
+  "teal",
+  "yellow",
+  "green",
+  "red",
+  "blue",
+];
 
-const BLUE = "bl" + "ue";
+const TAILWIND_PREFIXES = [
+  "bg",
+  "text",
+  "border",
+  "ring",
+  "outline",
+  "fill",
+  "stroke",
+  "from",
+  "via",
+  "to",
+  "shadow",
+  "divide",
+  "decoration",
+  "placeholder",
+  "caret",
+];
+
+const NAMES = RETIRED_NAMES.join("|");
 
 const RETIRED_TOKENS = new RegExp(
-  `(?:\\b(?:${RETIRED.join("|")})\\b|\\b${BLUE}\\b(?!-))`,
+  [
+    `\\b(?:${TAILWIND_PREFIXES.join("|")})-(?:${NAMES})(?![-\\w])`, // utility
+    `var\\(\\s*--(?:${NAMES})(?![-\\w])`, // var(--retired)
+    `--(?:${NAMES})(?![-\\w])\\s*:`, // --retired: definition
+  ].join("|"),
 );
 
 const ROOT = resolve(__dirname, "../..");
@@ -41,6 +66,19 @@ function collectFiles(dir: string, extensions: RegExp): string[] {
 }
 
 describe("retired colour tokens", () => {
+  it("matches colour usages of retired tokens", () => {
+    expect(RETIRED_TOKENS.test("bg-pink")).toBe(true);
+    expect(RETIRED_TOKENS.test("var(--orange)")).toBe(true);
+    expect(RETIRED_TOKENS.test("--paper-2: #efe1c6;")).toBe(true);
+    expect(RETIRED_TOKENS.test("border-blue")).toBe(true);
+    // non-colour words and the new blue scale must not match
+    expect(RETIRED_TOKENS.test("Red Card")).toBe(false);
+    expect(RETIRED_TOKENS.test("Green's Exploration")).toBe(false);
+    expect(RETIRED_TOKENS.test("bg-blue-100")).toBe(false);
+    expect(RETIRED_TOKENS.test("var(--blue-600)")).toBe(false);
+    expect(RETIRED_TOKENS.test("--blue-700: #1a4fbf;")).toBe(false);
+  });
+
   it("has no references to retired token names in src/ or tailwind.config.ts", () => {
     const files = [
       ...collectFiles(join(ROOT, "src"), /\.(ts|tsx|css|html)$/),

@@ -34,9 +34,7 @@ export function StyleguidePage() {
         <div className="flex flex-wrap gap-4">
           <Button variant="primary">Primary</Button>
           <Button>Secondary</Button>
-          <Button variant="accent">Accent</Button>
           <Button variant="strong">Strong</Button>
-          <Button variant="highlight">Highlight</Button>
           <Button variant="destructive">
             <Trash size={24} aria-hidden="true" />
             Delete
