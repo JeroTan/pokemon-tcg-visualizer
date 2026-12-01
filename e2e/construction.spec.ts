@@ -92,8 +92,15 @@ test("Draft violations link to rows, persist through saving, and clear after fix
     }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Show summary" }).click();
-  const checks = page.getByRole("status", { name: "Deck checks" });
-  await expect(checks).toHaveAttribute("aria-live", "polite");
+  const checks = page.getByRole("region", { name: "Deck checks" });
+  const announcements = page.getByRole("status", {
+    name: "Deck check updates",
+  });
+  await expect(announcements).toHaveAttribute("aria-live", "polite");
+  await expect(checks).toHaveAttribute("aria-live", "off");
+  await expect(announcements).toContainText(
+    "You have 5 copies of Boss's Orders. The limit is 4.",
+  );
   await expect(checks).toContainText(
     "You have 5 copies of Boss's Orders. The limit is 4.",
   );
@@ -114,6 +121,9 @@ test("Draft violations link to rows, persist through saving, and clear after fix
   await expect(checks).toContainText(
     "You have 59 cards. Add 1 card to reach 60.",
   );
+  await expect(announcements).toContainText(
+    "You have 59 cards. Add 1 card to reach 60.",
+  );
   await page.reload();
   await expect(page.getByText("DRAFT · 1", { exact: true })).toBeVisible();
   await page
@@ -121,15 +131,15 @@ test("Draft violations link to rows, persist through saving, and clear after fix
     .click();
   await expect(page.getByText("VALID", { exact: true })).toBeVisible();
   await expect(
-    page
-      .getByRole("status")
-      .filter({
-        hasText: "Deck checks: Construction: No Construction violations.",
-      }),
+    page.getByRole("status").filter({
+      hasText: "Deck checks: Construction: No Construction violations.",
+    }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Show summary" }).click();
   await expect(checks).toContainText("No Construction violations.");
   await expect(checks).toContainText("No Format legality violations.");
+  await expect(announcements).toContainText("No Construction violations.");
+  await expect(announcements).toContainText("No Format legality violations.");
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });

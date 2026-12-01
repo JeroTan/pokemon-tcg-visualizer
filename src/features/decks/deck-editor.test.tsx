@@ -18,7 +18,7 @@ beforeEach(() => {
     ),
   );
 });
-import { render as renderView, screen } from "@testing-library/react";
+import { render as renderView, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -118,9 +118,11 @@ test("groups separate printings, edits quantities and restores the summary after
   await user.type(quantity, "0{Enter}");
   expect(await screen.findByText("1/60")).toBeVisible();
   expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
-  expect(
-    screen.getByText("Removed Boss's Orders, swsh2 154 from this Deck."),
-  ).toHaveAttribute("aria-live", "polite");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Deck check updates" }),
+    ).toHaveTextContent("Removed Boss's Orders, swsh2 154 from this Deck."),
+  );
   expect(
     screen.getByRole("heading", { name: "Cards in this Deck" }),
   ).toHaveFocus();
@@ -171,7 +173,7 @@ test("saves a Draft, links its violation to the row, and becomes VALID after fix
   expect(await screen.findByText("DRAFT · 1")).toBeVisible();
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Show summary" }));
-  expect(screen.getByRole("status", { name: "Deck checks" })).toHaveTextContent(
+  expect(screen.getByRole("region", { name: "Deck checks" })).toHaveTextContent(
     "You have 59 cards. Add 1 card to reach 60.",
   );
   await user.click(
@@ -186,7 +188,7 @@ test("saves a Draft, links its violation to the row, and becomes VALID after fix
     }),
   );
   expect(await screen.findByText("VALID")).toBeVisible();
-  expect(screen.getByRole("status", { name: "Deck checks" })).toHaveTextContent(
+  expect(screen.getByRole("region", { name: "Deck checks" })).toHaveTextContent(
     "No Construction violations.",
   );
   expect((await store.getDeck(ash.id, deck.id))?.entries[1].qty).toBe(59);

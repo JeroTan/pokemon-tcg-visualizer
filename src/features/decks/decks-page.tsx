@@ -121,8 +121,12 @@ function DeckList({
         )}
       </header>
       {ownership.isError && (
-        <div className="panel space-y-3 bg-danger-soft">
-          <p>Ownership could not be opened. Wishlist status is unavailable.</p>
+        <div role="alert" className="panel space-y-3 bg-danger-soft">
+          <WarningOctagon size={32} aria-hidden="true" />
+          <p>
+            Your owned Cards could not be loaded. Check browser storage and try
+            again to see which Cards you still need.
+          </p>
           <Button onClick={() => void ownership.refetch()}>
             Retry ownership
           </Button>

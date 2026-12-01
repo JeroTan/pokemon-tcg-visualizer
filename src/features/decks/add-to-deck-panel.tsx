@@ -66,6 +66,7 @@ function Panel({
     if (busy) return;
     setBusy(true);
     setError("");
+    setNotice((previous) => ({ ...previous, message: "" }));
     try {
       const deck = await store.getDeck(profileId, selected);
       if (!deck) throw new Error("Deck unavailable");
@@ -83,7 +84,7 @@ function Panel({
     }
   }
   return (
-    <section className="space-y-4 rounded-panel border bg-blue-100 p-4">
+    <section className="panel space-y-4 bg-blue-100">
       <h3 id={`${id}-title`}>Add to deck</h3>
       {decks === undefined ? (
         error ? (
@@ -178,37 +179,52 @@ function Panel({
           });
         }}
       />
-      <AddedToast key={notice.serial} message={notice.message} />
+      <AddedToast message={notice.message} serial={notice.serial} />
     </section>
   );
 }
 
-function AddedToast({ message }: { message: string }) {
+function AddedToast({ message, serial }: { message: string; serial: number }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const [visible, setVisible] = useState(Boolean(message));
+  const [expiredSerial, setExpiredSerial] = useState(-1);
   const [hovered, setHovered] = useState(false);
+  const visible = Boolean(message) && expiredSerial !== serial;
   useEffect(() => {
     const node = ref.current;
-    if (!node || !message) return;
-    if (node.showPopover) node.showPopover();
-    else node.removeAttribute("popover");
-  }, [message]);
+    if (!node) return;
+    if (visible) {
+      if (node.showPopover) node.showPopover();
+      else node.removeAttribute("popover");
+    } else if (node.hidePopover && node.matches(":popover-open"))
+      node.hidePopover();
+  }, [visible]);
   useEffect(() => {
-    if (!message || hovered) return;
-    const timer = setTimeout(() => setVisible(false), 4000);
+    if (!visible || hovered) return;
+    const timer = setTimeout(() => setExpiredSerial(serial), 4000);
     return () => clearTimeout(timer);
-  }, [message, hovered]);
-  return visible ? (
-    <p
-      ref={ref}
-      popover="manual"
-      role="status"
-      aria-live="polite"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="panel fixed inset-auto bottom-4 left-4 right-4 z-toast m-0 w-[calc(100%-32px)] bg-surface font-bold text-ink sm:left-auto sm:w-[min(440px,calc(100vw-32px))]"
-    >
-      {message}
-    </p>
-  ) : null;
+  }, [serial, visible, hovered]);
+  return (
+    <>
+      <p
+        role="status"
+        aria-label="Deck notification"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {message}
+      </p>
+      <p
+        ref={ref}
+        popover="manual"
+        hidden={!visible}
+        aria-hidden="true"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className="panel fixed inset-auto bottom-4 left-4 right-4 z-toast m-0 w-[calc(100%-32px)] bg-surface font-bold text-ink sm:left-auto sm:w-[min(440px,calc(100vw-32px))]"
+      >
+        {message}
+      </p>
+    </>
+  );
 }

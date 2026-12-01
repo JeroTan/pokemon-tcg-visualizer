@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import {
   HashRouter,
   Navigate,
@@ -10,31 +10,56 @@ import { IconContext, WarningOctagon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { CreateProfileForm } from "@/features/profiles/create-profile-form";
 import { profileStore, type Profile } from "@/features/profiles/profile-store";
-import { AppShell, Wordmark } from "@/features/shell/app-shell";
-import { DecksPage } from "@/features/decks/decks-page";
-import { DeckEditor } from "@/features/decks/deck-editor";
-import { StyleguidePage } from "@/features/styleguide/styleguide-page";
-import { HowToPage } from "@/features/how-to/how-to-page";
+import { Wordmark } from "@/features/shell/wordmark";
+const AppShell = lazy(() =>
+  import("@/features/shell/app-shell").then((module) => ({
+    default: module.AppShell,
+  })),
+);
+const DecksPage = lazy(() =>
+  import("@/features/decks/decks-page").then((module) => ({
+    default: module.DecksPage,
+  })),
+);
+const DeckEditor = lazy(() =>
+  import("@/features/decks/deck-editor").then((module) => ({
+    default: module.DeckEditor,
+  })),
+);
+const StyleguidePage = lazy(() =>
+  import("@/features/styleguide/styleguide-page").then((module) => ({
+    default: module.StyleguidePage,
+  })),
+);
+const HowToPage = lazy(() =>
+  import("@/features/how-to/how-to-page").then((module) => ({
+    default: module.HowToPage,
+  })),
+);
 
 // Catalog routes stay independent of the Decks routes and storage schema.
-import { CatalogQueryProvider } from "@/features/catalog/catalog-cache";
+const CatalogQueryProvider = lazy(() =>
+  import("@/features/catalog/catalog-cache").then((module) => ({
+    default: module.CatalogQueryProvider,
+  })),
+);
 import { CatalogSkeleton } from "@/features/catalog/catalog-loading";
 import { InventoryEntry } from "@/features/catalog/inventory-entry";
-import { InventoryPage } from "@/features/inventory/inventory-page";
+const InventoryPage = lazy(() =>
+  import("@/features/inventory/inventory-page").then((module) => ({
+    default: module.InventoryPage,
+  })),
+);
 const AllCardsPage = lazy(() => import("@/features/catalog/all-cards-page"));
 const CardPage = lazy(() => import("@/features/catalog/card-page"));
 
 export function App() {
-  return (
-    <CatalogQueryProvider>
-      <AppContent />
-    </CatalogQueryProvider>
-  );
+  return <AppContent />;
 }
 
 function RouteTitle() {
   const { pathname } = useLocation();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const title =
       (
         {
@@ -45,7 +70,13 @@ function RouteTitle() {
           "/styleguide": "Styleguide",
         } as Record<string, string>
       )[pathname] ??
-      (pathname.startsWith("/cards/card/") ? "Card" : "Inventory");
+      (pathname.startsWith("/cards/card/")
+        ? "Card"
+        : pathname.startsWith("/how-to/")
+          ? "How to"
+          : pathname.startsWith("/decks/")
+            ? "Decks"
+            : "Inventory");
     document.title = `${title} | Poké·TCG Visualizer`;
   }, [pathname]);
   return null;
@@ -125,51 +156,69 @@ function AppContent() {
           </div>
         </main>
       ) : (
-        <HashRouter>
-          <RouteTitle />
-          <Routes>
-            <Route
-              element={<AppShell active={active} onActiveChange={setActive} />}
-            >
-              <Route index element={<Navigate to="/inventory" replace />} />
-              {/* Catalog and legacy Inventory routes (issue #12). */}
-              <Route
-                path="inventory"
-                element={<InventoryPage profileId={active.id} />}
-              />
-              <Route path="inventory/card/:id" element={<InventoryEntry />} />
-              <Route
-                path="cards"
-                element={
-                  <Suspense fallback={<CatalogSkeleton />}>
-                    <AllCardsPage profileId={active.id} />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="cards/card/:id"
-                element={
-                  <Suspense fallback={<CatalogSkeleton />}>
-                    <CardPage profileId={active.id} />
-                  </Suspense>
-                }
-              />
-              {/* End Catalog routes. */}
-              {/* Deck management routes (issue #4). */}
-              <Route path="decks" element={<DecksPage active={active} />} />
-              <Route
-                path="decks/:deckId"
-                element={<DeckEditor active={active} />}
-              />
-              {/* End deck management routes. */}
-              {/* How to — Learning Cards (issue #9). */}
-              <Route path="how-to/:topicId?" element={<HowToPage />} />
-              {/* End How to routes. */}
-              <Route path="styleguide" element={<StyleguidePage />} />
-              <Route path="*" element={<Navigate to="/inventory" replace />} />
-            </Route>
-          </Routes>
-        </HashRouter>
+        <Suspense
+          fallback={
+            <p role="status" className="panel bg-bg-subtle">
+              Opening your Cards…
+            </p>
+          }
+        >
+          <CatalogQueryProvider>
+            <HashRouter>
+              <RouteTitle />
+              <Routes>
+                <Route
+                  element={
+                    <AppShell active={active} onActiveChange={setActive} />
+                  }
+                >
+                  <Route index element={<Navigate to="/inventory" replace />} />
+                  {/* Catalog and legacy Inventory routes (issue #12). */}
+                  <Route
+                    path="inventory"
+                    element={<InventoryPage profileId={active.id} />}
+                  />
+                  <Route
+                    path="inventory/card/:id"
+                    element={<InventoryEntry />}
+                  />
+                  <Route
+                    path="cards"
+                    element={
+                      <Suspense fallback={<CatalogSkeleton />}>
+                        <AllCardsPage profileId={active.id} />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="cards/card/:id"
+                    element={
+                      <Suspense fallback={<CatalogSkeleton />}>
+                        <CardPage profileId={active.id} />
+                      </Suspense>
+                    }
+                  />
+                  {/* End Catalog routes. */}
+                  {/* Deck management routes (issue #4). */}
+                  <Route path="decks" element={<DecksPage active={active} />} />
+                  <Route
+                    path="decks/:deckId"
+                    element={<DeckEditor active={active} />}
+                  />
+                  {/* End deck management routes. */}
+                  {/* How to — Learning Cards (issue #9). */}
+                  <Route path="how-to/:topicId?" element={<HowToPage />} />
+                  {/* End How to routes. */}
+                  <Route path="styleguide" element={<StyleguidePage />} />
+                  <Route
+                    path="*"
+                    element={<Navigate to="/inventory" replace />}
+                  />
+                </Route>
+              </Routes>
+            </HashRouter>
+          </CatalogQueryProvider>
+        </Suspense>
       )}
     </IconContext.Provider>
   );

@@ -59,8 +59,8 @@ test("Wishlist derives per Profile, clears after Card-page changes and refreshes
   await qty.press("Enter");
   await page.getByRole("button", { name: "Add to deck", exact: true }).click();
   await expect(
-    page.getByText("Added 4 × Boss's Orders to Wishlist Deck."),
-  ).toBeVisible();
+    page.getByRole("status", { name: "Deck notification" }),
+  ).toContainText("Added 4 × Boss's Orders to Wishlist Deck.");
   await page.goto("./#/decks");
   const tile = page.getByRole("link", { name: /Wishlist Deck/ });
   await expect(tile).toContainText("WISHLIST · 2 missing");
@@ -73,6 +73,10 @@ test("Wishlist derives per Profile, clears after Card-page changes and refreshes
   await expect(
     page.getByText("WISHLIST · 2 missing", { exact: true }),
   ).toBeVisible();
+  const announcements = page.getByRole("status", {
+    name: "Deck check updates",
+  });
+  await expect(announcements).toContainText("Missing Copies: 2");
   const collect = page.getByRole("list", { name: "Cards to collect" });
   await expect(
     collect.getByRole("link", {
@@ -80,7 +84,7 @@ test("Wishlist derives per Profile, clears after Card-page changes and refreshes
     }),
   ).toHaveAttribute("href", "#/cards/card/swsh2-154");
   await expect(
-    page.getByRole("status", { name: "Deck checks" }),
+    page.getByRole("region", { name: "Deck checks" }),
   ).not.toContainText(/missing|wishlist/i);
   await page.screenshot({
     path: testInfo.outputPath("wishlist-editor-desktop.png"),
@@ -125,7 +129,10 @@ test("Wishlist derives per Profile, clears after Card-page changes and refreshes
   await page.goto(deckUrl);
   await expect(row.getByText("Own 4 / 4")).toBeVisible();
   await expect(page.getByText(/WISHLIST ·/)).toHaveCount(0);
-  await expect(page.getByText("Missing Copies: 0")).toBeVisible();
+  await expect(
+    page.getByText("Missing Copies: 0", { exact: true }),
+  ).toBeVisible();
+  await expect(announcements).toContainText("Missing Copies: 0");
   await page.getByRole("link", { name: "Back to Decks" }).click();
   await expect(tile).not.toContainText("WISHLIST");
   await tile.click();
@@ -139,11 +146,13 @@ test("Wishlist derives per Profile, clears after Card-page changes and refreshes
   await page.bringToFront();
   await expect(row.getByText("Own 2 / 4")).toBeVisible();
   await expect(page.getByText("WISHLIST · 2 missing")).toBeVisible();
+  await expect(announcements).toContainText("Missing Copies: 2");
   await other.bringToFront();
   await setOwned(other, 4);
   await page.bringToFront();
   await expect(row.getByText("Own 4 / 4")).toBeVisible();
   await expect(page.getByText(/WISHLIST ·/)).toHaveCount(0);
+  await expect(announcements).toContainText("Missing Copies: 0");
   await other.close();
   expect(errors).toEqual([]);
 });

@@ -1,0 +1,16 @@
+Self-hosted Google Fonts Latin WOFF2 subsets
+
+Archivo Black, regular 400, v23:
+https://fonts.gstatic.com/s/archivoblack/v23/HTxqL289NzCGg4MzN6KJ7eW6CYyF_jzx13E.woff2
+Copyright and SIL Open Font License 1.1: archivo-black-OFL.txt
+Original licence: https://github.com/google/fonts/blob/main/ofl/archivoblack/OFL.txt
+
+Space Grotesk, variable 400–700, v22:
+https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2
+Copyright and SIL Open Font License 1.1: space-grotesk-OFL.txt
+Original licence: https://github.com/google/fonts/blob/main/ofl/spacegrotesk/OFL.txt
+
+Both files are the unmodified Latin subsets distributed by Google Fonts.
+The variable Space Grotesk file supplies the app's 400, 500 and 700 weights.
+Preload Archivo Black 400 and Space Grotesk (regular text uses 400).
+Other Unicode characters fall back to the system sans-serif font.

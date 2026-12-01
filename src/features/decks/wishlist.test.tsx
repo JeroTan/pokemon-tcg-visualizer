@@ -67,7 +67,7 @@ test("Draft and Wishlist coexist, with ownership rows and collect links outside 
     }),
   ).toHaveAttribute("href", "/cards/card/base1-4");
   expect(
-    screen.getByRole("status", { name: "Deck checks" }),
+    screen.getByRole("region", { name: "Deck checks" }),
   ).not.toHaveTextContent(/missing|wishlist|own/i);
 });
 

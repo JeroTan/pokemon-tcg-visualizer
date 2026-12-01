@@ -24,7 +24,7 @@ export function DeckToast({
   }, []);
   useEffect(() => {
     if (hovered || focused || busy || error) return;
-    const timer = setTimeout(onDismiss, 4000);
+    const timer = setTimeout(onDismiss, 10000);
     return () => clearTimeout(timer);
   }, [hovered, focused, busy, error, onDismiss]);
   function restoreFocus() {
