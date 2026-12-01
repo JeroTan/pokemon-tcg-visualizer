@@ -5,6 +5,7 @@
 // sets.json keeps four unmodified entries from GET /sets. Tests never make live calls.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import bossOrders from "./fixtures/boss-orders.json";
+import charizard from "./fixtures/charizard.json";
 import unown from "./fixtures/unown.json";
 import bossDetail from "./fixtures/boss-detail.json";
 import sets from "./fixtures/sets.json";
@@ -84,7 +85,8 @@ it("maps Card detail, keeping Regulation Mark, dated Format Legality and Trainer
   serve(bossDetail);
   const card = await createCatalogClient().getCard("swsh2-154");
   expect(card).toMatchObject({
-    name: "Boss's Orders (Giovanni)",
+    name: "Boss's Orders",
+    subtitle: "Giovanni",
     category: "Trainer",
     trainerCategory: "Supporter",
     effect:
@@ -108,12 +110,25 @@ it("encodes the literal Card id once and maps Pokémon with no image", async () 
   expect(card).toMatchObject({
     id: "exu-%3F",
     image: undefined,
+    hp: 60,
     stage: "Basic",
     types: ["Psychic"],
     number: "?",
     category: "Pokémon",
-    attacks: [{ name: "Hidden Power", effect: unown.attacks[0].effect }],
-    abilities: [{ name: "Shuffle", effect: unown.abilities[0].effect }],
+    attacks: [
+      {
+        name: "Hidden Power",
+        cost: ["Colorless"],
+        effect: unown.attacks[0].effect,
+      },
+    ],
+    abilities: [
+      {
+        type: "Poke-POWER",
+        name: "Shuffle",
+        effect: unown.abilities[0].effect,
+      },
+    ],
   });
 });
 it("lists only physical TCG sets and rejects direct Pocket detail links", async () => {
@@ -140,4 +155,56 @@ it("reports API failure so the caller can offer retry", async () => {
   await expect(createCatalogClient().searchCards()).rejects.toThrow(
     "try again",
   );
+});
+
+it("fetches every physical printing of a normalized Card Name across bounded pages", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input);
+      requests.push(url);
+      if (url.pathname.endsWith("/series/tcgp")) return Response.json(pocket);
+      const page = Number(url.searchParams.get("pagination:page"));
+      return Response.json(
+        page === 1
+          ? [
+              {
+                id: "swsh4.5-58",
+                localId: "58",
+                name: "Boss's Orders (Lysandre)",
+              },
+              { id: "A1-1", localId: "1", name: "Boss's Orders" },
+            ]
+          : page === 2
+            ? [
+                { id: "me01-114", localId: "114", name: "Boss’s Orders" },
+                { id: "test-2", localId: "2", name: "Boss's Orders ex" },
+              ]
+            : [],
+      );
+    }),
+  );
+  expect(await createCatalogClient().listPrintings("Boss's Orders", 2)).toEqual(
+    ["swsh4.5-58", "me01-114"],
+  );
+  expect(requests.filter((u) => u.pathname.endsWith("/cards"))).toHaveLength(3);
+  expect(
+    requests
+      .find((u) => u.pathname.endsWith("/cards"))
+      ?.searchParams.get("name"),
+  ).toBe("orders");
+});
+
+it("maps attack damage and cost without dropping HP", async () => {
+  serve(charizard);
+  expect(await createCatalogClient().getCard(charizard.id)).toMatchObject({
+    hp: 120,
+    attacks: [
+      {
+        name: "Fire Spin",
+        cost: ["Fire", "Fire", "Fire", "Fire"],
+        damage: 100,
+      },
+    ],
+  });
 });

@@ -1,3 +1,5 @@
+import { normalizeCardName } from "@/features/decks/construction-rules";
+import { mapCardName } from "@/domain/card-name";
 import {
   decodeCardNumber,
   type Card,
@@ -45,6 +47,7 @@ interface ApiCard extends ApiBrief {
   category: "Pokemon" | "Trainer" | "Energy";
   set: CatalogSet;
   types?: string[];
+  hp?: number;
   stage?: string;
   trainerType?: string;
   energyType?: "Normal" | "Special";
@@ -58,19 +61,65 @@ interface ApiCard extends ApiBrief {
   abilities?: Card["abilities"];
 }
 
+// One shared request queue also bounds concurrent detail work across Deck queries.
+let active = 0;
+const waiting: (() => void)[] = [];
 async function request<T>(path: string): Promise<T> {
-  const response = await fetch(`${API}/${path}`);
-  if (!response.ok)
-    throw new Error("TCGdex could not be reached. Please try again.");
-  return response.json() as Promise<T>;
+  if (active >= 4) await new Promise<void>((resolve) => waiting.push(resolve));
+  else active++;
+  try {
+    const response = await fetch(`${API}/${path}`);
+    if (!response.ok)
+      throw new Error("TCGdex could not be reached. Please try again.");
+    return (await response.json()) as T;
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else active--;
+  }
 }
 function summary(card: ApiBrief): CardSummary {
   return {
     id: card.id,
-    name: card.name,
+    ...mapCardName(card.name),
     number: decodeCardNumber(card.localId),
     setId: card.id.slice(0, -(card.localId.length + 1)),
     image: card.image,
+  };
+}
+export function mapCatalogCard(card: ApiCard): Card {
+  return {
+    ...summary(card),
+    category: card.category === "Pokemon" ? "Pokémon" : card.category,
+    setId: card.set.id,
+    setName: card.set.name,
+    types: card.types ?? [],
+    hp: card.hp,
+    stage: card.stage,
+    trainerCategory: card.trainerType,
+    energyKind:
+      card.energyType === "Normal"
+        ? "Basic"
+        : card.energyType === "Special"
+          ? "Special"
+          : undefined,
+    suffix: card.suffix,
+    rarity: card.rarity,
+    regulationMark: card.regulationMark,
+    legal: card.legal ?? {},
+    updated: card.updated,
+    effect: card.effect,
+    attacks: (card.attacks ?? []).map(({ name, cost, damage, effect }) => ({
+      name,
+      cost: cost ?? [],
+      damage,
+      effect,
+    })),
+    abilities: (card.abilities ?? []).map(({ type, name, effect }) => ({
+      type,
+      name,
+      effect,
+    })),
   };
 }
 export function createCatalogClient() {
@@ -85,6 +134,36 @@ export function createCatalogClient() {
     return pocketIds;
   }
   return {
+    async listPrintings(name: string, pageSize = 100): Promise<string[]> {
+      const excluded = await excludedSets();
+      const target = normalizeCardName(mapCardName(name).name);
+      const ids = new Set<string>();
+      // A plain word search tolerates apostrophe/spacing variants. TCGdex treats
+      // '*' literally, so match the full normalized Card Name locally instead.
+      const search =
+        target
+          .split(/[^\p{L}\p{N}]+/u)
+          .filter(Boolean)
+          .sort((a, b) => b.length - a.length)[0] ?? target;
+      for (let page = 1; page <= 100; page++) {
+        const params = new URLSearchParams({
+          name: search,
+          "pagination:page": String(page),
+          "pagination:itemsPerPage": String(pageSize),
+        });
+        const cards = await request<ApiBrief[]>(`cards?${params}`);
+        for (const card of cards) {
+          const brief = summary(card);
+          if (
+            !excluded.has(brief.setId) &&
+            normalizeCardName(brief.name) === target
+          )
+            ids.add(card.id);
+        }
+        if (cards.length < pageSize) return [...ids];
+      }
+      throw new Error("Too many printings to check safely. Please try again.");
+    },
     async listSets(): Promise<CatalogSet[]> {
       const [sets, excluded] = await Promise.all([
         request<CatalogSet[]>("sets"),
@@ -101,35 +180,7 @@ export function createCatalogClient() {
         throw new Error(
           "TCG Pocket Cards belong to a different game and are not in this Catalog.",
         );
-      return {
-        ...summary(card),
-        category: card.category === "Pokemon" ? "Pokémon" : card.category,
-        setId: card.set.id,
-        setName: card.set.name,
-        types: card.types ?? [],
-        stage: card.stage,
-        trainerCategory: card.trainerType,
-        energyKind:
-          card.energyType === "Normal"
-            ? "Basic"
-            : card.energyType === "Special"
-              ? "Special"
-              : undefined,
-        suffix: card.suffix,
-        rarity: card.rarity,
-        regulationMark: card.regulationMark,
-        legal: card.legal ?? {},
-        updated: card.updated,
-        effect: card.effect,
-        attacks: (card.attacks ?? []).map(({ name, effect }) => ({
-          name,
-          effect,
-        })),
-        abilities: (card.abilities ?? []).map(({ name, effect }) => ({
-          name,
-          effect,
-        })),
-      };
+      return mapCatalogCard(card);
     },
     async searchCards({
       name,

@@ -9,9 +9,18 @@ export interface CardRuleText {
   name: string;
   effect?: string;
 }
+/** Missing fields mean a legacy snapshot; refresh before comparing reprints. */
+export interface CardAttack extends CardRuleText {
+  cost?: string[];
+  damage?: string | number;
+}
+export interface CardAbility extends CardRuleText {
+  type?: string;
+}
 export interface CardSummary {
   id: string;
   name: string;
+  subtitle?: string;
   number: string;
   setId: string;
   image?: string;
@@ -20,6 +29,7 @@ export interface Card extends CardSummary {
   category: CardCategory;
   setName: string;
   types: string[];
+  hp?: number;
   stage?: string;
   trainerCategory?: string;
   energyKind?: "Basic" | "Special";
@@ -29,8 +39,8 @@ export interface Card extends CardSummary {
   legal: { standard?: boolean; expanded?: boolean };
   updated?: string;
   effect?: string;
-  attacks: CardRuleText[];
-  abilities: CardRuleText[];
+  attacks: CardAttack[];
+  abilities: CardAbility[];
 }
 
 /** Decode display text only. Card ids remain opaque, including percent escapes. */

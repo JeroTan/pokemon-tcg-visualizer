@@ -1,3 +1,4 @@
+import { mapCardName } from "@/domain/card-name";
 import { decodeCardNumber, type Card } from "@/domain/card";
 import type { Table } from "dexie";
 import { createDatabase } from "@/lib/db";
@@ -27,12 +28,14 @@ function normalizeSnapshot(id: string, card: Card | LegacyCardSnapshot): Card {
   const current = card as Partial<Card>;
   return {
     id,
-    name: card.name,
+    ...mapCardName(card.name),
+    subtitle: current.subtitle ?? mapCardName(card.name).subtitle,
     category: card.category === "Pokemon" ? "Pokémon" : card.category,
     setId: card.setId,
     setName: current.setName ?? card.setId,
     number: decodeCardNumber(current.number ?? legacy.localId),
     image: card.image,
+    hp: current.hp,
     stage: card.stage,
     suffix: card.suffix,
     trainerCategory: current.trainerCategory ?? legacy.trainerType,
@@ -134,6 +137,15 @@ export function createDeckStore(databaseName = "pokemon-tcg-visualizer") {
             qty,
             snapshot: normalizeSnapshot(card.id, card),
           });
+        }
+      });
+    },
+    async refreshSnapshots(id: string, cards: readonly Card[]) {
+      const byId = new Map(cards.map((card) => [card.id, card]));
+      return update(id, (deck) => {
+        for (const entry of deck.entries) {
+          const card = byId.get(entry.cardId);
+          if (card) entry.snapshot = normalizeSnapshot(entry.cardId, card);
         }
       });
     },

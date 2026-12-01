@@ -5,13 +5,18 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { constructionRules } from "./construction-rules";
+import { legalityRules } from "./expanded-bans";
 import { cardRowId } from "./deck-row-id";
 import type { Violation } from "./validate-construction";
 
 export function DeckStatus({
   violations,
+  pending = false,
+  incomplete = false,
 }: {
   violations: readonly Violation[];
+  pending?: boolean;
+  incomplete?: boolean;
 }) {
   const draft = violations.length > 0;
   const Icon = draft ? PencilSimple : CheckCircle;
@@ -20,7 +25,13 @@ export function DeckStatus({
       className={`label inline-flex items-center gap-2 rounded-pill border-2 px-3 py-2 ${draft ? "bg-accent" : "bg-success"}`}
     >
       <Icon size={20} weight="bold" aria-hidden="true" />
-      {draft ? `DRAFT · ${violations.length}` : "VALID"}
+      {pending
+        ? "CHECKING…"
+        : incomplete
+          ? "CHECKS INCOMPLETE"
+          : draft
+            ? `DRAFT · ${violations.length}`
+            : "VALID"}
     </span>
   );
 }
@@ -35,8 +46,14 @@ function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
 
 export function DeckChecks({
   violations,
+  updated = "date not supplied",
+  pending = false,
+  incomplete = false,
 }: {
   violations: readonly Violation[];
+  updated?: string;
+  pending?: boolean;
+  incomplete?: boolean;
 }) {
   return (
     <section className="space-y-3 border-t pt-4">
@@ -48,69 +65,92 @@ export function DeckChecks({
         aria-atomic="true"
         className="space-y-4"
       >
-        <div className="space-y-3">
-          <h3>Construction</h3>
-          {violations.length ? (
-            <ul role="list" className="space-y-4">
-              {violations.map((violation) => (
-                <li
-                  key={`${violation.code}:${violation.cardIds.join(",")}`}
-                  className="space-y-2"
-                >
-                  <p className="flex items-start gap-2">
-                    <WarningCircle
-                      size={20}
-                      weight="bold"
-                      aria-hidden="true"
-                      className="mt-1 shrink-0"
-                    />
-                    <span className="min-w-0 break-words">
-                      {violation.message}
-                    </span>
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {violation.cardIds.length &&
-                    !["C1", "C2"].includes(violation.code) ? (
-                      violation.cardIds.map((id) => (
-                        <a
-                          key={id}
-                          href={`#${cardRowId(id)}`}
-                          onClick={(event) => jumpTo(event, cardRowId(id))}
-                          className="break-all py-1 font-bold underline"
-                        >
-                          Go to {id}
-                        </a>
-                      ))
-                    ) : (
-                      <a
-                        href="#deck-cards"
-                        onClick={(event) => jumpTo(event, "deck-cards")}
-                        className="py-1 font-bold underline"
-                      >
-                        Go to Cards in this Deck
-                      </a>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No Construction violations.</p>
-          )}
-        </div>
-        <div className="space-y-3">
-          <h3>Format legality</h3>
-          <p className="text-ink-muted">
-            Format legality checks are not available yet.
-          </p>
-        </div>
+        {(["construction", "legality"] as const).map((kind) => {
+          const group = violations.filter((v) => v.kind === kind);
+          return (
+            <div key={kind} className="space-y-3">
+              <h3>
+                {kind === "construction" ? "Construction" : "Format legality"}
+              </h3>
+              {kind === "legality" && pending ? (
+                <p>Checking all printings…</p>
+              ) : kind === "legality" && incomplete ? (
+                <p>
+                  Format legality could not be fully checked. Refresh card data
+                  to try again.
+                </p>
+              ) : group.length ? (
+                <ul role="list" className="space-y-4">
+                  {group.map((violation) => (
+                    <li
+                      key={`${violation.code}:${violation.cardIds.join(",")}`}
+                      className="space-y-2"
+                    >
+                      <p className="flex items-start gap-2">
+                        <WarningCircle
+                          size={20}
+                          weight="bold"
+                          aria-hidden="true"
+                          className="mt-1 shrink-0"
+                        />
+                        <span className="min-w-0 break-words">
+                          {violation.message}
+                        </span>
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {violation.cardIds.length &&
+                        !["C1", "C2"].includes(violation.code) ? (
+                          violation.cardIds.map((id) => (
+                            <a
+                              key={id}
+                              href={`#${cardRowId(id)}`}
+                              onClick={(event) => jumpTo(event, cardRowId(id))}
+                              className="break-all py-1 font-bold underline"
+                            >
+                              Go to {id}
+                            </a>
+                          ))
+                        ) : (
+                          <a
+                            href="#deck-cards"
+                            onClick={(event) => jumpTo(event, "deck-cards")}
+                            className="py-1 font-bold underline"
+                          >
+                            Go to Cards in this Deck
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  No{" "}
+                  {kind === "construction" ? "Construction" : "Format legality"}{" "}
+                  violations.
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
       <p className="text-ink-muted">
         Rules source:{" "}
         <a className="underline" href={constructionRules.source}>
           Advanced Player’s Rulebook
         </a>{" "}
-        · effective {constructionRules.effective}
+        ·{" "}
+        <a className="underline" href={legalityRules.rotationSource}>
+          Rotation source
+        </a>
+        {" · "}
+        <a className="underline" href={legalityRules.bannedSource}>
+          Banned list
+        </a>
+      </p>
+      <p className="text-ink-muted">
+        Standard 2026 rotation, effective {legalityRules.rotation} · Banned list
+        read {legalityRules.bannedListRead} · Card data updated {updated}
       </p>
     </section>
   );

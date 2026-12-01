@@ -1,3 +1,4 @@
+import { useFormatLegality } from "./use-format-legality";
 import { DeckStatus } from "./deck-checks";
 import { validateConstruction } from "./validate-construction";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -197,7 +198,7 @@ function DeckTile({
           <span className="label rounded-pill border-2 bg-blue-300 px-3 py-2">
             {deck.format}
           </span>
-          <DeckStatus violations={validateConstruction(deck.entries)} />
+          <DeckTileStatus deck={deck} />
         </div>
         <p className="text-h2 font-bold tabular-nums">
           {deckCounts(deck).total}/60 <span className="label">Cards</span>
@@ -257,5 +258,19 @@ function DeckTile({
         </Popover>
       </div>
     </article>
+  );
+}
+
+function DeckTileStatus({ deck }: { deck: Deck }) {
+  const legality = useFormatLegality(deck.entries, deck.format);
+  return (
+    <DeckStatus
+      violations={[
+        ...validateConstruction(deck.entries),
+        ...legality.violations,
+      ]}
+      pending={legality.pending}
+      incomplete={legality.error}
+    />
   );
 }

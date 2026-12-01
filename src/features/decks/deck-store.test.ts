@@ -282,3 +282,80 @@ test("stores shared Cards with rules text intact and refreshes their snapshot wh
     },
   });
 });
+
+test("refreshes snapshots without changing quantities or adding removed Cards", async () => {
+  const { ash, store } = await setup();
+  const deck = await store.createDeck(ash.id, {
+    name: "Refresh",
+    format: "standard",
+  });
+  const old = {
+    id: "old",
+    name: "Pikachu",
+    category: "Pokemon" as const,
+    setId: "sv01",
+    localId: "1",
+  };
+  await store.addCard(deck.id, old, 3);
+  const saved = (await store.getDeck(ash.id, deck.id))!;
+  const updated = await store.refreshSnapshots(deck.id, [
+    {
+      ...saved.entries[0].snapshot,
+      hp: 60,
+      legal: { standard: true },
+      updated: "2026-12-01",
+    },
+  ]);
+  expect(updated.entries[0]).toMatchObject({
+    qty: 3,
+    snapshot: { hp: 60, updated: "2026-12-01", legal: { standard: true } },
+  });
+  await store.removeCard(deck.id, "old");
+  expect(
+    (await store.refreshSnapshots(deck.id, [updated.entries[0].snapshot]))
+      .entries,
+  ).toEqual([]);
+});
+
+test.each([
+  ["Boss's Orders (Lysandre)", "Boss's Orders"],
+  [
+    "Professor's Research (Professor Magnolia)",
+    "Professor's Research (Professor Juniper)",
+  ],
+])(
+  "normalizes legacy %s snapshots on read so C3 counts all character artwork",
+  async (first, second) => {
+    const { createDatabase } = await import("@/lib/db");
+    const { validateConstruction } = await import("./validate-construction");
+    const { ash, store, name } = await setup();
+    const deck = await store.createDeck(ash.id, {
+      name: "Aliases",
+      format: "standard",
+    });
+    const db = createDatabase(name);
+    await db
+      .table("decks")
+      .put({
+        ...deck,
+        entries: [first, second].map((cardName, i) => ({
+          cardId: String(i),
+          qty: i === 0 ? 4 : 1,
+          snapshot: {
+            name: cardName,
+            category: "Trainer",
+            setId: "swsh2",
+            localId: String(i),
+          },
+        })),
+      });
+    const read = (await store.getDeck(ash.id, deck.id))!;
+    expect(
+      validateConstruction(read.entries).filter((v) => v.code === "C3"),
+    ).toMatchObject([{ cardIds: ["0", "1"] }]);
+    expect(read.entries[0].snapshot.subtitle).toBe(
+      first.includes("Lysandre") ? "Lysandre" : "Professor Magnolia",
+    );
+    db.close();
+  },
+);

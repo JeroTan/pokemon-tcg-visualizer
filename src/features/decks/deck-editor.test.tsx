@@ -1,7 +1,27 @@
-import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+function render(view: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return renderView(view, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) =>
+      Response.json(input.includes("series/tcgp") ? { sets: [] } : []),
+    ),
+  );
+});
+import { render as renderView, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { DeckEditor } from "./deck-editor";
 import { createDeckStore } from "./deck-store";
 
@@ -120,6 +140,7 @@ test("saves a Draft, links its violation to the row, and becomes VALID after fix
     id: "sv01-25",
     name: "Pikachu",
     category: "Pokemon",
+    legal: { standard: true, expanded: true },
     stage: "Basic",
     setId: "sv01",
     localId: "25",

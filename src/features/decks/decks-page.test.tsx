@@ -1,7 +1,32 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+function render(view: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return renderView(view, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) =>
+      Response.json(input.includes("series/tcgp") ? { sets: [] } : []),
+    ),
+  );
+});
+import {
+  render as renderView,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { DecksPage } from "./decks-page";
 import { createDeckStore } from "./deck-store";
 
@@ -63,6 +88,7 @@ test("Deck tiles show their Construction status", async () => {
     id: "pikachu",
     name: "Pikachu",
     category: "Pokemon",
+    legal: { standard: true, expanded: true },
     stage: "Basic",
     setId: "sv01",
     localId: "1",
@@ -87,7 +113,9 @@ test("Deck tiles show their Construction status", async () => {
   expect(
     await screen.findByRole("link", { name: /Draft Deck/ }),
   ).toHaveTextContent("DRAFT · 2");
-  expect(screen.getByRole("link", { name: /Valid Deck/ })).toHaveTextContent(
-    "VALID",
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: /Valid Deck/ })).toHaveTextContent(
+      "VALID",
+    ),
   );
 });

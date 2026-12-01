@@ -3,6 +3,11 @@ import { expect, test } from "@playwright/test";
 test("Draft violations link to rows, persist through saving, and clear after fixing the Deck", async ({
   page,
 }, testInfo) => {
+  await page.route("https://api.tcgdex.net/v2/en/**", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("series/tcgp") ? { sets: [] } : [],
+    }),
+  );
   await page.goto("./");
   await page
     .getByRole("textbox", { name: "Profile name (required)" })
@@ -54,7 +59,7 @@ test("Draft violations link to rows, persist through saving, and clear after fix
               types: [],
               attacks: [],
               abilities: [],
-              legal: {},
+              legal: { standard: true, expanded: true },
               ...extra,
             },
           });
@@ -122,9 +127,7 @@ test("Draft violations link to rows, persist through saving, and clear after fix
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Show summary" }).click();
   await expect(checks).toContainText("No Construction violations.");
-  await expect(checks).toContainText(
-    "Format legality checks are not available yet.",
-  );
+  await expect(checks).toContainText("No Format legality violations.");
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });

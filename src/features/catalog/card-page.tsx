@@ -1,15 +1,26 @@
+import { cardLegality } from "@/features/decks/validate-legality";
+import { expandedBannedCards } from "@/features/decks/expanded-bans";
+import type { Card } from "@/domain/card";
 import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle, Question, XCircle } from "@phosphor-icons/react";
 import { AddToDeckPanel } from "@/features/decks/add-to-deck-panel";
 import { CardBreadcrumbs } from "./card-breadcrumbs";
 import "./catalog.css";
-import { cardQuery } from "./catalog-queries";
+import { cardQuery, printingsQuery } from "./catalog-queries";
 import { CardImage, TypeChips } from "./card-tile";
 import { CatalogError } from "./catalog-error";
 
-function Legality({ format, legal }: { format: string; legal?: boolean }) {
+function Legality({
+  format,
+  legal,
+  via,
+}: {
+  format: string;
+  legal?: boolean;
+  via?: string;
+}) {
   const Icon = legal === undefined ? Question : legal ? CheckCircle : XCircle;
   return (
     <span
@@ -17,8 +28,73 @@ function Legality({ format, legal }: { format: string; legal?: boolean }) {
     >
       <Icon size={20} aria-hidden="true" />
       {format}:{" "}
-      {legal === undefined ? "Unknown" : legal ? "Legal" : "Not legal"}
+      {legal === undefined
+        ? "Unknown"
+        : legal
+          ? `Legal${via ? ` via ${via}` : ""}`
+          : "Not legal"}
     </span>
+  );
+}
+function ReprintLegality({ card }: { card: Card }) {
+  const client = useQueryClient();
+  const result = useQuery({
+    ...printingsQuery(client, card.name),
+    enabled: card.energyKind !== "Basic",
+  });
+  const evidence = result.data ?? [];
+  const standard = cardLegality(
+    card,
+    "standard",
+    evidence,
+    expandedBannedCards,
+  );
+  const expanded = cardLegality(
+    card,
+    "expanded",
+    evidence,
+    expandedBannedCards,
+  );
+  const ready = card.energyKind === "Basic" || result.isSuccess;
+  return (
+    <div>
+      <h3 className="mb-3">Format Legality</h3>
+      <div
+        className="flex flex-wrap gap-2"
+        role="status"
+        aria-label="Card Format Legality"
+      >
+        <Legality
+          format="Standard"
+          legal={ready ? standard.legal : undefined}
+          via={standard.via}
+        />
+        <Legality
+          format="Expanded"
+          legal={ready ? expanded.legal : undefined}
+          via={expanded.via}
+        />
+      </div>
+      {(standard.via || expanded.via) && ready && (
+        <p className="mt-3 text-ink-muted">
+          Legal via reprint: a legal printing in the same reprint group makes
+          this Card legal.
+        </p>
+      )}
+      {result.isError && (
+        <p className="mt-3 text-ink-muted">
+          Reprint data could not be checked.{" "}
+          <button className="underline" onClick={() => void result.refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+      <p className="mt-3 text-ink-muted">
+        Data updated{" "}
+        {card.updated ? card.updated.slice(0, 10) : "date not supplied"} ·
+        TCGdex
+      </p>
+    </div>
   );
 }
 export default function CardPage({ profileId }: { profileId: string }) {
@@ -94,6 +170,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
                   </span>
                 ))}
             </div>
+            {card.subtitle && <p className="text-ink-muted">{card.subtitle}</p>}
             <TypeChips types={card.types} />
             <dl className="space-y-4">
               {[
@@ -108,18 +185,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
                 </div>
               ))}
             </dl>
-            <div>
-              <h3 className="mb-3">Format Legality</h3>
-              <div className="flex flex-wrap gap-2">
-                <Legality format="Standard" legal={card.legal.standard} />
-                <Legality format="Expanded" legal={card.legal.expanded} />
-              </div>
-              <p className="mt-3 text-ink-muted">
-                Data updated{" "}
-                {card.updated ? card.updated.slice(0, 10) : "date not supplied"}{" "}
-                · TCGdex
-              </p>
-            </div>
+            <ReprintLegality key={card.id} card={card} />
             <div ref={addPanel} tabIndex={-1}>
               <AddToDeckPanel profileId={profileId} card={card} />
             </div>

@@ -5,7 +5,9 @@ import {
 } from "./construction-rules";
 import type { DeckEntry } from "./deck-store";
 
-export interface Violation {
+export type Violation =
+  ConstructionViolation | import("./validate-legality").LegalityViolation;
+export interface ConstructionViolation {
   kind: "construction";
   code: string;
   message: string;
