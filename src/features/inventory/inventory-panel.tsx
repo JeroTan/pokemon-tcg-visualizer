@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Card } from "@/domain/card";
 import { inventoryStore, type InventoryStore } from "./inventory-store";
-import { ownedQuery } from "./inventory-queries";
+import { notifyOwnershipChanged, ownedQuery } from "./inventory-queries";
 import { OwnedStepper } from "./owned-stepper";
 
 export function InventoryPanel(props: {
@@ -37,8 +37,9 @@ function InventoryPanelContent({
         qty ? { profileId, cardId: card.id, qty, snapshot: card } : null,
       );
       void client.invalidateQueries({
-        queryKey: ["inventory", profileId, "page"],
+        queryKey: ["inventory", profileId],
       });
+      notifyOwnershipChanged(profileId);
       setMessage(
         qty
           ? `Saved: you own ${qty} ${qty === 1 ? "copy" : "copies"} of ${card.name}.`
