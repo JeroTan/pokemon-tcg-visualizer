@@ -3,7 +3,7 @@ import { Archive, Cards, Circle, Plus } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { IconButton } from "@/components/ui/button";
-import type { CardSummary } from "./catalog-client";
+import type { Card, CardSummary } from "./catalog-client";
 import { cardQuery } from "./catalog-queries";
 
 export function CardImage({
@@ -76,7 +76,10 @@ export function CardTile({
   onAdd?: (id: string) => void;
 }) {
   // Brief responses omit Types. Hydrate only the mounted virtual rows, through the shared cache.
-  const detail = useQuery(cardQuery(card.id));
+  // Stored snapshots (e.g. Inventory) already carry Types; never hit the Catalog for them.
+  const ownTypes = (card as Card).types;
+  const detail = useQuery({ ...cardQuery(card.id), enabled: ownTypes === undefined });
+  const types = ownTypes ?? detail.data?.types;
   return (
     <div className="catalog-tile">
       <Link
@@ -107,7 +110,7 @@ export function CardTile({
               {ownedQuantity > 0 ? `OWNED · ${ownedQuantity}` : "NOT OWNED"}
             </span>
           )}
-          {detail.data && <TypeChips types={detail.data.types} />}
+          {types && <TypeChips types={types} />}
         </div>
       </Link>
       {onAdd && (

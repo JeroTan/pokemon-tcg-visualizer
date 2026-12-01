@@ -20,6 +20,7 @@ import { HowToPage } from "@/features/how-to/how-to-page";
 import { CatalogQueryProvider } from "@/features/catalog/catalog-cache";
 import { CatalogSkeleton } from "@/features/catalog/catalog-loading";
 import { InventoryEntry } from "@/features/catalog/inventory-entry";
+import { InventoryPage } from "@/features/inventory/inventory-page";
 const AllCardsPage = lazy(() => import("@/features/catalog/all-cards-page"));
 const CardPage = lazy(() => import("@/features/catalog/card-page"));
 
@@ -132,7 +133,10 @@ function AppContent() {
             >
               <Route index element={<Navigate to="/inventory" replace />} />
               {/* Catalog and legacy Inventory routes (issue #12). */}
-              <Route path="inventory" element={<InventoryEntry />} />
+              <Route
+                path="inventory"
+                element={<InventoryPage profileId={active.id} />}
+              />
               <Route path="inventory/card/:id" element={<InventoryEntry />} />
               <Route
                 path="cards"
