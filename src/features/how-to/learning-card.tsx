@@ -1,6 +1,8 @@
-import { ArrowSquareOut, CaretDown } from "@phosphor-icons/react";
+import { CaretRight } from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { LearningBlock, LearningTopic } from "./content";
+import type { LearningTopic } from "./content";
 
 const tintClass: Record<LearningTopic["tint"], string> = {
   surface: "bg-surface",
@@ -9,50 +11,23 @@ const tintClass: Record<LearningTopic["tint"], string> = {
   "blue-300": "bg-blue-300",
 };
 
-function renderBlock(block: LearningBlock, key: number) {
-  if (block.kind === "paragraph") {
-    return (
-      <p key={key} className="text-body">
-        {block.text}
-      </p>
-    );
-  }
-  const items = block.items.map((item, index) => (
-    <li key={index}>{item}</li>
-  ));
-  return block.ordered ? (
-    <ol key={key} className="list-decimal space-y-2 pl-6 text-body">
-      {items}
-    </ol>
-  ) : (
-    <ul key={key} className="list-disc space-y-2 pl-6 text-body">
-      {items}
-    </ul>
-  );
-}
-
-/** A single Learning Card (DESIGN.md §5): panel, icon, h2 title, summary, expandable detail, official rules link. */
-export function LearningCard({
-  topic,
-  expanded,
-  onToggle,
-}: {
-  topic: LearningTopic;
-  expanded: boolean;
-  onToggle: (id: string) => void;
-}) {
+/**
+ * A single Learning Card overview tile (DESIGN.md §5): blue-tint panel, icon in
+ * a circle, sticker, uppercase H2 title (H3 size), 1–3 sentence summary and a
+ * "Read more" secondary-button link to the standalone topic page. Nothing
+ * expands in place; no per-tile Official rules link.
+ */
+export function LearningCard({ topic }: { topic: LearningTopic }) {
   const cardId = `learning-card-${topic.id}`;
   const titleId = `${cardId}-title`;
-  const detailsId = `${cardId}-details`;
   const Icon = topic.icon;
   return (
     <article
       id={cardId}
-      tabIndex={-1}
       aria-labelledby={titleId}
       data-topic-id={topic.id}
       className={cn(
-        "learning-card panel flex flex-col gap-4",
+        "learning-card panel flex h-fit flex-col gap-4",
         tintClass[topic.tint],
         topic.wide ? "learning-card-wide md:col-span-2" : undefined,
       )}
@@ -72,48 +47,13 @@ export function LearningCard({
         {topic.title}
       </h2>
       <p className="text-body">{topic.summary}</p>
-      <button
-        type="button"
-        className="brutal-press label inline-flex min-h-11 w-fit items-center gap-2 rounded-pill border border-ink bg-surface px-4 py-2"
-        aria-expanded={expanded}
-        aria-controls={detailsId}
-        onClick={() => onToggle(topic.id)}
-      >
-        <CaretDown
-          size={20}
-          aria-hidden="true"
-          className={cn(
-            "motion-safe:transition-transform",
-            expanded ? "rotate-180" : undefined,
-          )}
-        />
-        {expanded ? "Show less" : "Read more"}
-        {" "}
-        <span className="sr-only">about {topic.title}</span>
-      </button>
-      <div
-        id={detailsId}
-        hidden={!expanded}
-        className="learning-card-details space-y-4"
-      >
-        {topic.body.map((block, index) => renderBlock(block, index))}
-        <p className="mt-4 text-label text-ink">
-          Source: {topic.sources.join(" · ")}
-        </p>
-      </div>
-      <a
-        href={topic.officialLink}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="brutal-press label mt-auto inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-pill border border-ink bg-surface px-4 py-2"
-      >
-        <ArrowSquareOut size={20} aria-hidden="true" />
-        <span>
-          Official rules
-          <span className="sr-only"> for {topic.title}</span>
-          <span className="sr-only"> (opens in new tab)</span>
-        </span>
-      </a>
+      <Button asChild variant="secondary" className="w-fit max-w-full">
+        <Link to={`/how-to/${topic.id}`}>
+          Read more{" "}
+          <span className="sr-only">about {topic.title}</span>
+          <CaretRight size={20} aria-hidden="true" />
+        </Link>
+      </Button>
     </article>
   );
 }

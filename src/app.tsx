@@ -36,6 +36,11 @@ const HowToPage = lazy(() =>
     default: module.HowToPage,
   })),
 );
+const TopicPage = lazy(() =>
+  import("@/features/how-to/topic-page").then((module) => ({
+    default: module.TopicPage,
+  })),
+);
 
 // Catalog routes stay independent of the Decks routes and storage schema.
 const CatalogQueryProvider = lazy(() =>
@@ -207,7 +212,8 @@ function AppContent() {
                   />
                   {/* End deck management routes. */}
                   {/* How to — Learning Cards (issue #9). */}
-                  <Route path="how-to/:topicId?" element={<HowToPage />} />
+                  <Route path="how-to" element={<HowToPage />} />
+                  <Route path="how-to/:topicId" element={<TopicPage />} />
                   {/* End How to routes. */}
                   <Route path="styleguide" element={<StyleguidePage />} />
                   <Route
