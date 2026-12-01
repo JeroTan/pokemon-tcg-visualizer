@@ -172,19 +172,35 @@ export default function CardPage({ profileId }: { profileId: string }) {
       </h1>
       {result.isPending && (
         <div
-          className="aspect-[63/88] max-w-[300px] rounded-field border-2 border-dashed bg-bg-subtle"
+          role="status"
+          className="motion-safe:animate-pulse aspect-[63/88] max-w-[300px] rounded-field border-2 border-dashed bg-bg-subtle"
           aria-label="Loading Card detail"
           aria-busy="true"
         />
       )}
       {result.isError && (
-        <CatalogError
-          message={result.error.message}
-          retry={() => void result.refetch()}
-        />
+        <>
+          <a
+            className="inline-flex min-h-11 items-center underline"
+            href={
+              new URLSearchParams(location.search).get("from") === "inventory"
+                ? "#/inventory"
+                : "#/cards"
+            }
+          >
+            Back to{" "}
+            {new URLSearchParams(location.search).get("from") === "inventory"
+              ? "Inventory"
+              : "All Cards"}
+          </a>
+          <CatalogError
+            message={result.error.message}
+            retry={() => void result.refetch()}
+          />
+        </>
       )}
       {card && (
-        <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="catalog-card-detail grid items-start gap-6 md:grid-cols-2">
           <div className="w-full max-w-[460px]">
             <CardOwnershipImage profileId={profileId} card={card} />
           </div>
@@ -195,7 +211,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
                 {card.category}
               </span>
               {[
-                card.stage,
+                card.stage?.replace(/^Stage([12])$/, "Stage $1"),
                 card.trainerCategory,
                 card.energyKind ? `${card.energyKind} Energy` : undefined,
               ]

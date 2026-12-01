@@ -22,6 +22,12 @@ test.each([0, 2])(
         </MemoryRouter>
       </QueryClientProvider>,
     );
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      expect.stringContaining(qty ? "OWNED · 2" : "NOT OWNED"),
+    );
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      expect.stringContaining(`${card.setId} ${card.number}`),
+    );
     const image = screen.getByRole("img");
     const chip = screen.getByText(qty ? "OWNED · 2" : "NOT OWNED");
     expect(chip.querySelector("svg")).toHaveAttribute("aria-hidden", "true");

@@ -36,6 +36,7 @@ export interface CardFilters {
 export interface SearchCardsOptions extends CardFilters {
   page?: number;
   pageSize?: number;
+  excludeSetId?: string;
 }
 interface ApiBrief {
   id: string;
@@ -72,6 +73,10 @@ async function request<T>(path: string): Promise<T> {
     if (!response.ok)
       throw new Error("TCGdex could not be reached. Please try again.");
     return (await response.json()) as T;
+  } catch {
+    throw new Error(
+      "TCGdex could not be reached. Check your connection and try again.",
+    );
   } finally {
     const next = waiting.shift();
     if (next) next();
@@ -134,6 +139,24 @@ export function createCatalogClient() {
     return pocketIds;
   }
   return {
+    async newestReleasedSet(): Promise<{ id: string; total: number } | null> {
+      const excluded = await excludedSets();
+      // TCGdex sorts full Set records before returning briefs (releaseDate is not in briefs).
+      const sets = await request<
+        (CatalogSet & { cardCount?: { total: number } })[]
+      >("sets?sort:field=releaseDate&sort:order=DESC");
+      const today = new Date().toISOString().slice(0, 10);
+      for (const set of sets) {
+        if (excluded.has(set.id)) continue;
+        const detail = await request<{
+          releaseDate: string;
+          cardCount: { total: number };
+        }>(`sets/${encodeURIComponent(set.id)}`);
+        if (detail.releaseDate && detail.releaseDate <= today)
+          return { id: set.id, total: detail.cardCount.total };
+      }
+      return null;
+    },
     async listPrintings(name: string, pageSize = 100): Promise<string[]> {
       const excluded = await excludedSets();
       const target = normalizeCardName(mapCardName(name).name);
@@ -190,6 +213,7 @@ export function createCatalogClient() {
       category,
       types,
       setId,
+      excludeSetId,
       page = 1,
       pageSize = 48,
     }: SearchCardsOptions = {}) {
@@ -202,6 +226,7 @@ export function createCatalogClient() {
         params.set("category", category === "Pokémon" ? "Pokemon" : category);
       if (types?.length) params.set("types", types.join("|"));
       if (setId) params.set("set.id", `eq:${setId}`);
+      if (excludeSetId) params.set("set.id", `neq:${excludeSetId}`);
       const excluded = await excludedSets();
       const cards = await request<ApiBrief[]>(`cards?${params}`);
       return {

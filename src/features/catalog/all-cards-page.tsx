@@ -5,7 +5,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 import {
   useLocation,
@@ -14,22 +13,16 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Cards, Sliders } from "@phosphor-icons/react";
+import { Cards } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   catalogClient,
   pokemonTypes,
   type CardFilters,
 } from "./catalog-client";
 import { setsQuery } from "./catalog-queries";
-import { FilterBar } from "./filter-bar";
+import { CatalogFilterShell } from "./catalog-filter-shell";
+import { deckStore } from "@/features/decks/deck-store";
 import { type CardGridLayout } from "./card-grid";
 import { OwnedCardGrid } from "./owned-card-grid";
 import { CatalogSkeleton } from "./catalog-loading";
@@ -46,7 +39,11 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const [drawer, setDrawer] = useState(false);
+  const decks = useQuery({
+    queryKey: ["catalog-tile-decks", profileId],
+    queryFn: () => deckStore.listDecks(profileId),
+    staleTime: 0,
+  });
   const navigationType = useNavigationType();
   const restored = useRef<string | undefined>(undefined);
   const entryKey = useRef(location.key);
@@ -74,10 +71,46 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
     [params],
   );
   const sets = useQuery(setsQuery);
+  const unfiltered =
+    !filters.name &&
+    !filters.category &&
+    !filters.types?.length &&
+    !filters.setId;
+  const newest = useQuery({
+    queryKey: ["catalog", "newest-released-set"],
+    queryFn: () => catalogClient.newestReleasedSet(),
+    enabled: unfiltered,
+  });
   const result = useInfiniteQuery({
-    queryKey: ["catalog", "search", filters],
-    queryFn: ({ pageParam }) =>
-      catalogClient.searchCards({ ...filters, page: pageParam, pageSize: 48 }),
+    queryKey: [
+      "catalog",
+      "search",
+      filters,
+      unfiltered ? newest.data?.id : null,
+    ],
+    enabled: !unfiltered || newest.isSuccess,
+    queryFn: async ({ pageParam }) => {
+      const latest = unfiltered ? newest.data : undefined;
+      const firstPages = latest ? Math.ceil(latest.total / 48) : 0;
+      if (latest && pageParam <= firstPages) {
+        const page = await catalogClient.searchCards({
+          setId: latest.id,
+          page: pageParam,
+          pageSize: 48,
+        });
+        return { ...page, nextPage: pageParam + 1 };
+      }
+      const page = await catalogClient.searchCards({
+        ...filters,
+        page: pageParam - firstPages,
+        pageSize: 48,
+        excludeSetId: latest?.id,
+      });
+      return {
+        ...page,
+        nextPage: page.nextPage ? page.nextPage + firstPages : undefined,
+      };
+    },
     initialPageParam: 1,
     getNextPageParam: (page) => page.nextPage,
   });
@@ -134,13 +167,6 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
       cancelAnimationFrame(frame);
     };
   }, [location.key, result.isPending, position]);
-  const filterContent = (
-    <FilterBar
-      filters={filters}
-      sets={sets.data ?? []}
-      onChange={changeFilters}
-    />
-  );
   return (
     <>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -150,69 +176,41 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
             All Cards
           </h1>
         </div>
-        <span className="sticker">The Catalog</span>
+        <span aria-hidden="true" className="sticker">
+          The Catalog
+        </span>
       </div>
       <p className="mb-6 max-w-prose">
         Explore every Card. Pick the exact set and number that fits your idea.
       </p>
-      <div className="lg:sticky lg:top-[var(--nav-height)] lg:z-10">
-        <div className="panel bg-blue-100">
-          <div className="hidden lg:block">
-            <details open>
-              <summary className="label cursor-pointer py-2">
-                Search &amp; filters
-              </summary>
-              <div className="catalog-filter-panel pt-4">{filterContent}</div>
-            </details>
-          </div>
-          <div className="lg:hidden">
-            <Dialog open={drawer} onOpenChange={setDrawer}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Sliders size={24} aria-hidden="true" />
-                  Filters
-                </Button>
-              </DialogTrigger>
-              <DialogContent drawer className="w-[min(480px,calc(100%-24px))]">
-                <DialogTitle className="mb-2 pr-12 text-h2 font-bold">
-                  Filters
-                </DialogTitle>
-                <DialogDescription className="mb-6">
-                  Narrow the Catalog by name, Category, Type and set.
-                </DialogDescription>
-                {filterContent}
-                <Button
-                  variant="strong"
-                  className="mt-6"
-                  onClick={() => setDrawer(false)}
-                >
-                  Show Cards
-                </Button>
-              </DialogContent>
-            </Dialog>
-          </div>
-          <p
-            className="mt-3 font-bold tabular-nums"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {result.isPending
+      <CatalogFilterShell
+        filters={filters}
+        sets={sets.data ?? []}
+        onChange={changeFilters}
+        count={
+          result.isError || (unfiltered && newest.isError)
+            ? "Cards unavailable"
+            : result.isPending
               ? "Finding Cards…"
-              : `${cards.length.toLocaleString()}${result.hasNextPage ? "+" : ""} ${cards.length === 1 && !result.hasNextPage ? "card" : "cards"}${result.hasNextPage ? " loaded" : ""}`}
-          </p>
-        </div>
-      </div>
+              : `${cards.length.toLocaleString()}${result.hasNextPage ? "+" : ""} ${cards.length === 1 && !result.hasNextPage ? "card" : "cards"}${result.hasNextPage ? " loaded" : ""}`
+        }
+      />
       {sets.isError && (
         <div className="mt-4">
           <CatalogError
+            heading="Sets could not be loaded"
             message="Sets could not be loaded. You can still search Cards."
             retry={() => void sets.refetch()}
           />
         </div>
       )}
       <div className="mt-6">
-        {result.isPending ? (
+        {unfiltered && newest.isError ? (
+          <CatalogError
+            message={newest.error.message}
+            retry={() => void newest.refetch()}
+          />
+        ) : result.isPending ? (
           <CatalogSkeleton />
         ) : result.isError && !result.data ? (
           <CatalogError
@@ -235,15 +233,19 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
               cards={cards}
               search={location.search}
               returnPosition={position}
-              onAdd={(cardId, layout) => {
-                remember(cardId, layout, true);
-                navigate(
-                  `/cards/card/${encodeURIComponent(cardId)}${location.search}`,
-                  {
-                    state: { catalogOrigin: true, addToDeck: true },
-                  },
-                );
-              }}
+              onAdd={
+                decks.data?.length
+                  ? (cardId, layout) => {
+                      remember(cardId, layout, true);
+                      navigate(
+                        `/cards/card/${encodeURIComponent(cardId)}${location.search}`,
+                        {
+                          state: { catalogOrigin: true, addToDeck: true },
+                        },
+                      );
+                    }
+                  : undefined
+              }
               hasNextPage={result.hasNextPage}
               fetchNextPage={loadMore}
               onOpen={(cardId, layout) => {

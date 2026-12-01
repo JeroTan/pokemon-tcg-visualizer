@@ -1,5 +1,10 @@
-import { useCallback, useMemo } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useCallback, useMemo, useLayoutEffect, useRef } from "react";
+import {
+  Link,
+  useLocation,
+  useSearchParams,
+  useNavigationType,
+} from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Archive, Cards } from "@phosphor-icons/react";
 import { cardCategories, type Card } from "@/domain/card";
@@ -9,15 +14,17 @@ import {
   type CardFilters,
   type CatalogSet,
 } from "@/features/catalog/catalog-client";
-import { CardGrid } from "@/features/catalog/card-grid";
-import { FilterBar } from "@/features/catalog/filter-bar";
+import { CardGrid, type CardGridLayout } from "@/features/catalog/card-grid";
+import { CatalogFilterShell } from "@/features/catalog/catalog-filter-shell";
 import { CatalogError } from "@/features/catalog/catalog-error";
 import { CatalogSkeleton } from "@/features/catalog/catalog-loading";
 import "@/features/catalog/catalog.css";
-import {
-  inventoryStore,
-  type InventoryStore,
-} from "./inventory-store";
+import { inventoryStore, type InventoryStore } from "./inventory-store";
+
+const positions = new Map<
+  string,
+  { y: number; id: string; layout: CardGridLayout }
+>();
 
 const ownedListKey = (profileId: string) =>
   ["inventory", profileId, "page", "owned-list"] as const;
@@ -45,6 +52,11 @@ export function InventoryPage({
 }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const entryKey = useRef(location.key);
+  const restored = useRef<string | undefined>(undefined);
+  const position =
+    navigationType === "POP" ? positions.get(location.key) : undefined;
 
   const owned = useQuery({
     queryKey: ownedListKey(profileId),
@@ -116,18 +128,45 @@ export function InventoryPage({
     return `?${query.toString()}`;
   }, [location.search]);
 
+  useLayoutEffect(() => {
+    if (
+      location.key !== entryKey.current ||
+      owned.isPending ||
+      restored.current === location.key
+    )
+      return;
+    restored.current = location.key;
+    const frame = requestAnimationFrame(() => {
+      if (!position) return;
+      window.scrollTo({ top: position.y, behavior: "instant" });
+      document
+        .querySelector<HTMLElement>(
+          `[data-card-id="${CSS.escape(position.id)}"]`,
+        )
+        ?.focus({ preventScroll: true });
+    });
+    return () => {
+      restored.current = undefined;
+      cancelAnimationFrame(frame);
+    };
+  }, [location.key, owned.isPending, position]);
+
   const isEmpty = !owned.isPending && !owned.isError && entries.length === 0;
 
   return (
     <>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label mb-3 text-ink-muted">Your Cards, under your Profile</p>
+          <p className="label mb-3 text-ink-muted">
+            Your Cards, under your Profile
+          </p>
           <h1 id="page-title" tabIndex={-1}>
             Inventory
           </h1>
         </div>
-        <span className="sticker">Your Inventory</span>
+        <span aria-hidden="true" className="sticker">
+          Your Inventory
+        </span>
       </div>
       <p
         className="mb-6 font-bold tabular-nums"
@@ -135,9 +174,8 @@ export function InventoryPage({
         aria-live="polite"
         aria-atomic="true"
       >
-        {totals.cards.toLocaleString()}{" "}
-        {totals.cards === 1 ? "Card" : "Cards"} ·{" "}
-        {totals.printings.toLocaleString()}{" "}
+        {totals.cards.toLocaleString()} {totals.cards === 1 ? "Card" : "Cards"}{" "}
+        · {totals.printings.toLocaleString()}{" "}
         {totals.printings === 1 ? "printing" : "printings"}
       </p>
 
@@ -153,7 +191,9 @@ export function InventoryPage({
           className="panel space-y-4 bg-blue-100"
           aria-labelledby="inventory-empty"
         >
-          <span className="sticker label">Fresh start</span>
+          <span aria-hidden="true" className="sticker label">
+            Fresh start
+          </span>
           <Archive size={32} aria-hidden="true" />
           <h2 id="inventory-empty">Your Inventory is empty</h2>
           <p>Cards you own will appear here.</p>
@@ -163,17 +203,13 @@ export function InventoryPage({
         </section>
       ) : (
         <>
-          <div className="lg:sticky lg:top-[var(--nav-height)] lg:z-10">
-            <div className="panel bg-blue-100">
-              <div className="catalog-filter-panel pt-4">
-                <FilterBar
-                  filters={filters}
-                  sets={sets}
-                  onChange={changeFilters}
-                />
-              </div>
-            </div>
-          </div>
+          <CatalogFilterShell
+            filters={filters}
+            sets={sets}
+            onChange={changeFilters}
+            ariaLabel="Filter your Inventory"
+            count={`${filtered.length.toLocaleString()} ${filtered.length === 1 ? "card" : "cards"}`}
+          />
           <div className="mt-6">
             {filtered.length === 0 ? (
               <div className="panel space-y-4 bg-blue-100">
@@ -195,7 +231,16 @@ export function InventoryPage({
                 search={cardSearch}
                 hasNextPage={false}
                 fetchNextPage={() => {}}
-                onOpen={() => {}}
+                returnPosition={position}
+                onOpen={(id, layout) => {
+                  positions.set(location.key, {
+                    y: window.scrollY,
+                    id,
+                    layout,
+                  });
+                  if (positions.size > 20)
+                    positions.delete(positions.keys().next().value!);
+                }}
               />
             )}
           </div>
