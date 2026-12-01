@@ -8,10 +8,9 @@ import {
   useState,
 } from "react";
 import {
-  Outlet,
   useLocation,
   useNavigate,
-  useParams,
+  useNavigationType,
   useSearchParams,
 } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -31,20 +30,31 @@ import {
 } from "./catalog-client";
 import { setsQuery } from "./catalog-queries";
 import { FilterBar } from "./filter-bar";
-import { CardGrid } from "./card-grid";
+import { CardGrid, type CardGridLayout } from "./card-grid";
 import { CatalogSkeleton } from "./catalog-loading";
 import { CatalogError } from "./catalog-error";
 import "./catalog.css";
 
-export default function InventoryPage() {
+// Keep return positions by history entry while the separately loaded Card page is mounted.
+const positions = new Map<
+  string,
+  { y: number; id: string; add?: boolean; layout: CardGridLayout }
+>();
+
+export default function AllCardsPage() {
   const [params, setParams] = useSearchParams();
-  const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [drawer, setDrawer] = useState(false);
-  const saved = useRef<{ y: number; id: string; add?: boolean } | undefined>(
-    undefined,
-  );
+  const navigationType = useNavigationType();
+  const restored = useRef<string | undefined>(undefined);
+  const entryKey = useRef(location.key);
+  const position =
+    navigationType === "POP" ? positions.get(location.key) : undefined;
+  const remember = (id: string, layout: CardGridLayout, add = false) => {
+    positions.set(location.key, { y: window.scrollY, id, add, layout });
+    if (positions.size > 20) positions.delete(positions.keys().next().value!);
+  };
   const filters = useMemo<CardFilters>(
     () => ({
       name: params.get("name") || undefined,
@@ -99,20 +109,30 @@ export default function InventoryPage() {
     if (!cards.length && result.hasNextPage) loadMore();
   }, [cards.length, result.hasNextPage, loadMore]);
   useLayoutEffect(() => {
-    if (id || !saved.current) return;
-    const position = saved.current;
-    saved.current = undefined;
-    // The shell focuses its route heading after navigation. Restore after that effect.
+    // Updating filters must leave focus in the search/filter control being used.
+    if (
+      location.key !== entryKey.current ||
+      result.isPending ||
+      restored.current === location.key
+    )
+      return;
+    restored.current = location.key;
     const frame = requestAnimationFrame(() => {
-      window.scrollTo({ top: position.y, behavior: "instant" });
-      document
-        .querySelector<HTMLElement>(
-          `[${position.add ? "data-add-card-id" : "data-card-id"}="${CSS.escape(position.id)}"]`,
-        )
-        ?.focus({ preventScroll: true });
+      document.getElementById("page-title")?.focus({ preventScroll: true });
+      window.scrollTo({ top: position?.y ?? 0, behavior: "instant" });
+      if (position) {
+        document
+          .querySelector<HTMLElement>(
+            `[${position.add ? "data-add-card-id" : "data-card-id"}="${CSS.escape(position.id)}"]`,
+          )
+          ?.focus({ preventScroll: true });
+      }
     });
-    return () => cancelAnimationFrame(frame);
-  }, [id, location.key]);
+    return () => {
+      restored.current = undefined;
+      cancelAnimationFrame(frame);
+    };
+  }, [location.key, result.isPending, position]);
   const filterContent = (
     <FilterBar
       filters={filters}
@@ -126,7 +146,7 @@ export default function InventoryPage() {
         <div>
           <p className="label mb-3 text-ink-muted">Find your next move</p>
           <h1 id="page-title" tabIndex={-1}>
-            Inventory
+            All Cards
           </h1>
         </div>
         <span className="sticker">The Catalog</span>
@@ -211,10 +231,11 @@ export default function InventoryPage() {
             <CardGrid
               cards={cards}
               search={location.search}
-              onAdd={(cardId) => {
-                saved.current = { y: window.scrollY, id: cardId, add: true };
+              returnPosition={position}
+              onAdd={(cardId, layout) => {
+                remember(cardId, layout, true);
                 navigate(
-                  `/inventory/card/${encodeURIComponent(cardId)}${location.search}`,
+                  `/cards/card/${encodeURIComponent(cardId)}${location.search}`,
                   {
                     state: { catalogOrigin: true, addToDeck: true },
                   },
@@ -222,8 +243,8 @@ export default function InventoryPage() {
               }}
               hasNextPage={result.hasNextPage}
               fetchNextPage={loadMore}
-              onOpen={(cardId) => {
-                saved.current = { y: window.scrollY, id: cardId };
+              onOpen={(cardId, layout) => {
+                remember(cardId, layout);
               }}
             />
             {result.isFetchNextPageError && (
@@ -246,7 +267,6 @@ export default function InventoryPage() {
           </>
         )}
       </div>
-      <Outlet />
     </>
   );
 }
