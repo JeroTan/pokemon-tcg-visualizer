@@ -32,6 +32,9 @@ test("opens an empty editor, saves a changed Format and hides it from another Pr
     await screen.findByRole("heading", { name: "Lugia Box" }),
   ).toBeVisible();
   expect(screen.getByText("0/60")).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Browse All Cards" }),
+  ).toHaveAttribute("href", "/cards");
   await user.click(screen.getByRole("button", { name: "Show summary" }));
   await user.click(screen.getByRole("combobox", { name: /^Format/ }));
   await user.click(screen.getByRole("option", { name: "Expanded" }));
@@ -105,4 +108,64 @@ test("groups separate printings, edits quantities and restores the summary after
   render(<View />);
   expect(await screen.findByText("1/60")).toBeVisible();
   expect(screen.getByRole("spinbutton")).toHaveValue(1);
+});
+
+test("saves a Draft, links its violation to the row, and becomes VALID after fixing the quantity", async () => {
+  const store = createDeckStore(`editor-${crypto.randomUUID()}`);
+  const deck = await store.createDeck(ash.id, {
+    name: "Construction checks",
+    format: "standard",
+  });
+  await store.addCard(deck.id, {
+    id: "sv01-25",
+    name: "Pikachu",
+    category: "Pokemon",
+    stage: "Basic",
+    setId: "sv01",
+    localId: "25",
+  });
+  await store.addCard(
+    deck.id,
+    {
+      id: "energy-1",
+      name: "Fire Energy",
+      category: "Energy",
+      energyType: "Normal",
+      setId: "energy",
+      localId: "1",
+    },
+    58,
+  );
+  render(
+    <MemoryRouter initialEntries={[`/decks/${deck.id}`]}>
+      <Routes>
+        <Route
+          path="/decks/:deckId"
+          element={<DeckEditor active={ash} store={store} />}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText("DRAFT · 1")).toBeVisible();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Show summary" }));
+  expect(screen.getByRole("status", { name: "Deck checks" })).toHaveTextContent(
+    "You have 59 cards. Add 1 card to reach 60.",
+  );
+  await user.click(
+    screen.getByRole("link", { name: "Go to Cards in this Deck" }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Cards in this Deck" }),
+  ).toHaveFocus();
+  await user.click(
+    screen.getByRole("button", {
+      name: "Increase quantity for Fire Energy, energy 1",
+    }),
+  );
+  expect(await screen.findByText("VALID")).toBeVisible();
+  expect(screen.getByRole("status", { name: "Deck checks" })).toHaveTextContent(
+    "No Construction violations.",
+  );
+  expect((await store.getDeck(ash.id, deck.id))?.entries[1].qty).toBe(59);
 });
