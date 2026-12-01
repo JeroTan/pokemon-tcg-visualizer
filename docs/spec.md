@@ -1,0 +1,124 @@
+# Pokémon TCG Visualizer: product spec (draft, local)
+
+Status: published 2026-12-01 as [issue #1](https://github.com/JeroTan/pokemon-tcg-visualizer/issues/1), with tickets #2–#10 as sub-issues (canonical for scope; the briefs below are the lead's dispatch notes). Owner decisions recorded 2026-12-01. Terms follow [GLOSSARY.md](../GLOSSARY.md); hosting and storage follow [ADR 0001](adr/0001-client-only-spa-on-github-pages.md).
+
+## Problem Statement
+
+People learning or playing the Pokémon TCG have no single, simple place to browse every Card, put Decks together, see why a Deck isn't legal yet, and learn the core rules. Existing tools need accounts, mix up different printings with the same Card Name, or reject a Deck outright instead of explaining what's wrong with it.
+
+## Solution
+
+A browser app with no sign-up. A person creates a local Profile, browses the full Catalog in Inventory, builds Decks for Standard or Expanded, and sees each Deck's Violations as it changes. Invalid Decks still save as Drafts. A How to section explains the core mechanics, Energy, Pokémon and Trainer Cards. Everything is stored in the browser.
+
+## User Stories
+
+### Profiles
+1. As a first-time visitor, I want to be prompted to create a Profile with a name, so that my Decks are kept under my own name.
+2. As a visitor, I want a Profile name that is empty or only spaces to be rejected, so that every Profile is identifiable.
+3. As a visitor, I want a duplicate Profile name to be rejected regardless of letter case, so that I can't confuse two Profiles.
+4. As a returning visitor, I want my Active Profile restored when I reopen the app, so that I can continue where I left off.
+5. As someone sharing a computer, I want a searchable Profile dropdown at the top right, so that I can quickly switch to my Profile.
+6. As someone sharing a computer, I want to create another Profile from the same dropdown, so that each person keeps separate Decks.
+7. As a player, I want switching Profiles to show only that Profile's Decks, so that Decks never mix between people.
+
+### Inventory
+8. As a player, I want to open Inventory from the left sidebar, so that I can browse the Catalog.
+9. As a player, I want to see every Card in the Catalog with its image, so that I can find Cards visually.
+10. As a player, I want to search Cards by name, so that I can find a specific Card quickly.
+11. As a player, I want to filter by Card Category, set and Pokémon Type, so that I can narrow down a very large Catalog.
+12. As a player, I want different printings with the same Card Name shown as separate Cards, so that I can pick the exact printing I want.
+13. As a player, I want a Card detail view showing set, number, rarity, Regulation Mark and Format Legality, so that I know whether the Card fits my Deck.
+14. As a player, I want clear loading, empty and error states while the Catalog loads, so that I know whether to wait or retry.
+15. As a player, I want Cards I've already browsed to load quickly on my next visit, so that the Catalog feels fast.
+
+### Decks
+16. As a player, I want to see the Active Profile's Decks in a list, so that I can pick one to work on.
+17. As a player, I want to create a Deck with a name and a Format (Standard or Expanded), so that it's validated against the right rules.
+18. As a player, I want to rename a Deck, so that its name reflects its strategy.
+19. As a player, I want to delete a Deck after confirming, so that I don't lose one by accident.
+20. As a player, I want to add a Card to a Deck from Inventory, so that building a Deck flows from browsing.
+21. As a player, I want to change a Card's quantity in a Deck and remove it entirely, so that I can tune my list.
+22. As a player, I want to see the Deck's total card count and its breakdown by Card Category, so that I can balance it.
+23. As a player, I want a Deck with Violations to save as a Draft, so that I can build it over several sessions.
+
+### Validation
+24. As a player, I want each Violation listed in plain language, so that I know exactly what to fix.
+25. As a player, I want to be told when my Deck isn't exactly 60 cards, so that I meet the deck size rule.
+26. As a player, I want to be told when my Deck has no Basic Pokémon, so that I can start a game.
+27. As a player, I want to be told when I have more than 4 copies of a Card Name across all printings, so that I respect the copy limit.
+28. As a player, I want Basic Energy to be exempt from the copy limit, so that I can run as many as I need.
+29. As a player, I want Special Energy counted against the copy limit, so that the rule is applied correctly.
+30. As a player, I want to be told when my Deck has more than one ACE SPEC or more than one Radiant Pokémon, so that I respect those limits.
+31. As an Expanded player, I want Prism Star Cards limited to one per Card Name, so that Expanded rules are applied.
+32. As a player, I want Cards that aren't legal in my Deck's Format flagged, so that I don't bring an illegal Deck to an event.
+33. As a player, I want Construction Rule Violations shown separately from Format Legality Violations, so that I understand which kind of problem I have.
+34. As a competitive player, I want to see the rules source and effective date behind Format Legality, so that I can trust a "tournament-legal" label.
+35. As a player, I want switching a Deck's Format to re-check it immediately, so that I can see whether it works in the other Format.
+
+### How to
+36. As a new player, I want a How to section in the sidebar, so that I can learn the game inside the app.
+37. As a new player, I want a Learning Card on core mechanics (setup, turn structure, attacking, Prize cards, winning), so that I understand how a game works.
+38. As a new player, I want a Learning Card on Energy types and the difference between Basic Energy and Special Energy, so that I build Decks correctly.
+39. As a new player, I want Learning Cards on Pokémon Types and Evolution Stages, so that I understand how Pokémon enter play and evolve.
+40. As a new player, I want a Learning Card on Trainer Categories (Item, Supporter, Stadium, Pokémon Tool), so that I know how and when each one is played.
+41. As a new player, I want each Learning Card to link to the official rules, so that I can read further.
+
+### General
+42. As a user, I want the app to work at phone and desktop widths, so that I can use it anywhere.
+43. As a keyboard or screen-reader user, I want every control reachable and labelled, so that I can use the app without a mouse.
+44. As a user, I want shareable links to each section to work on GitHub Pages, so that a refresh or bookmark doesn't break.
+
+## Implementation Decisions
+
+- **Stack:** Vite + React + TypeScript (strict), Tailwind CSS and shadcn/ui components. Deployed as static files to GitHub Pages under the repo base path with hash routing (ADR 0001). A GitHub Actions workflow builds and deploys from `main`.
+- **Modules (deep, narrow interfaces):**
+  - *Profile store*: create, list, search, switch, get active. It enforces name rules and persists the Active Profile.
+  - *Deck store*: CRUD for Decks scoped to a Profile, plus set-quantity and remove-card operations. Each Deck entry is a Card id and a quantity, with a small cached Card snapshot (name, Card Category, stage, energy kind, rule-box flags, Regulation Mark, legality) so validation works without refetching.
+  - *Catalog client*: wraps the TCGdex REST API. It handles list, search, filter and card detail, and maps TCGdex fields to our Card shape. Fetching and caching use TanStack Query; the brief Card list is cached for offline-tolerant browsing.
+  - *Deck validator*: a pure function from a Deck, its Card snapshots and a Format to a list of Violations, each tagged as a Construction Rule or Format Legality problem. No I/O.
+  - *Learning content*: static, typed content rendered as Learning Cards.
+- **Storage:** IndexedDB via Dexie, accessed only through the stores. Tables: `profiles`, `decks`, `settings` (holds `activeProfileId`). The schema is versioned from day one.
+- **Rules data:** Construction Rule constants and the current Standard Regulation Marks live in one rules module, with the source URL and effective date. The lead verifies these against the official rulebook before Slice 4 is ticketed.
+- **Drafts:** saving never runs validation as a gate. A Deck's Draft status is derived from whether it has any Violations.
+- **Card identity:** the TCGdex card id. Copy limits group by normalized Card Name.
+
+## Testing Decisions
+
+- Test external behaviour through each module's public interface, not internals.
+- **Seams:** the Profile store and Deck store tested against fake-indexeddb; the Deck validator tested as a pure function with table-driven cases (the heaviest suite); the Catalog client tested against recorded TCGdex fixtures; UI flows tested with Testing Library; a few Playwright end-to-end flows (create Profile → reload → switch; build a Deck → see Violations).
+- CI runs `typecheck`, `lint`, `test` and `build` on every push. There is no prior art yet; Slice 1 sets the patterns.
+
+## Out of Scope
+
+- Accounts, cloud sync, or sharing Decks between devices.
+- Recording which Cards a person physically owns (Inventory browses the Catalog only).
+- Card prices, trading, or marketplace links.
+- Formats other than Standard and Expanded (e.g. GLC, Legacy).
+- Importing and exporting Deck lists (candidate for later).
+- Gameplay simulation.
+
+## Build order (slices)
+
+Visual design for every slice: [DESIGN.md](../DESIGN.md).
+
+| Ticket | Title | Blocked by | Brief | Suggested worker |
+| --- | --- | --- | --- | --- |
+| #2 | App shell, design foundation and Profiles | none | [slice-1](briefs/slice-1-app-shell-profiles.md) | Codex (in progress) |
+| #3 | Inventory: browse, search, filter, Card detail | #2 | [slice-2](briefs/slice-2-inventory.md) | Codex |
+| #4 | Manage Decks for the Active Profile | #2 | [slice-3](briefs/slice-3-decks.md) §1–4, 6 | Codex (can run parallel to #3) |
+| #5 | Add Cards to a Deck and edit quantities | #3, #4 | [slice-3](briefs/slice-3-decks.md) §5 | Codex |
+| #6 | Verify and document the deck rules | none | lead research | Lead |
+| #7 | Construction Rules + Draft status | #5, #6 | [slice-4](briefs/slice-4-validation.md) | Codex, then Gemini review recommended |
+| #8 | Format Legality (Standard + Expanded) | #7 | [slice-4](briefs/slice-4-validation.md) §3, 6 | Codex |
+| #9 | How to: Learning Cards | #2, #6 | [slice-5](briefs/slice-5-how-to.md) | OpenCode |
+| #10 | Polish, a11y, performance, Pages ship check | #3–#9 | [slice-6](briefs/slice-6-polish.md) | OpenCode / Codex per finding |
+
+## Further Notes
+
+- Before any "tournament-legal" label ships, verify the Construction Rules and current Standard Regulation Marks against the official rulebook at pokemon.com, and record the source and effective date.
+- TCGdex was checked on 2026-12-01:
+  - It provides `legal.standard`/`legal.expanded`, `regulationMark`, `stage`, `suffix`, `trainerType` and `energyType` (`Normal`/`Special`), plus an `updated` timestamp. Format Legality uses `legal` and shows that date.
+  - ACE SPEC and Radiant show up only through `rarity`/name. Slice 4 detection rules go in `docs/rules.md`.
+  - The Catalog includes the **TCG Pocket** series (`tcgp`), which is a different game and is excluded.
+  - The full brief list is about 23.9k Cards / 2.4 MB, so Inventory filters and paginates on the server.
+  - About 1.9k Cards have no image.
