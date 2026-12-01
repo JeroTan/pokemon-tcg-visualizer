@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-function render(view: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function render(
+  view: ReactNode,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return renderView(view, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -144,6 +144,109 @@ test("Deck tiles defer reprint requests until the Deck is opened", async () => {
   );
   expect(
     await screen.findByRole("link", { name: /Rotated/ }),
-  ).toHaveTextContent("CHECKING…");
+  ).toHaveTextContent("OPEN TO CHECK");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("Deck tiles read editor-cached reprint evidence without fetching", async () => {
+  const { DeckEditor } = await import("./deck-editor");
+  const { Routes, Route } = await import("react-router-dom");
+  const { mapCatalogCard } = await import("@/features/catalog/catalog-client");
+  const fixtures = (
+    await import("@/features/catalog/fixtures/legality-cards.json")
+  ).default;
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  const store = createDeckStore(`cached-tile-${crypto.randomUUID()}`);
+  const deck = await store.createDeck(ash.id, {
+    name: "Reprinted",
+    format: "standard",
+  });
+  await store.addCard(
+    deck.id,
+    mapCatalogCard({ ...fixtures["swsh4.5-58"], category: "Trainer" }),
+  );
+  await store.addCard(deck.id, {
+    id: "basic",
+    name: "Basic Pokémon",
+    category: "Pokemon",
+    stage: "Basic",
+    setId: "set",
+    localId: "1",
+    legal: { standard: true },
+  });
+  await store.addCard(
+    deck.id,
+    {
+      id: "energy",
+      name: "Fire Energy",
+      category: "Energy",
+      energyType: "Normal",
+      setId: "set",
+      localId: "2",
+      legal: { standard: true },
+    },
+    58,
+  );
+  const tiles = () => (
+    <MemoryRouter>
+      <DecksPage active={ash} store={store} />
+    </MemoryRouter>
+  );
+  const initial = render(tiles(), client);
+  const badge = await screen.findByRole("img", {
+    name: "Format legality not checked yet. Open the Deck to check.",
+  });
+  expect(badge).toHaveTextContent("OPEN TO CHECK");
+  expect(badge).toHaveClass("bg-bg-subtle");
+  expect(fetch).not.toHaveBeenCalled();
+  initial.unmount();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const id = new URL(input).pathname.split("/").at(-1)!;
+      return Response.json(
+        id === "tcgp"
+          ? { sets: [] }
+          : id === "cards"
+            ? [{ id: "me01-114", name: "Boss's Orders", localId: "114" }]
+            : fixtures[id as keyof typeof fixtures],
+      );
+    }),
+  );
+  const editor = render(
+    <MemoryRouter initialEntries={[`/decks/${deck.id}`]}>
+      <Routes>
+        <Route
+          path="/decks/:deckId"
+          element={<DeckEditor active={ash} store={store} />}
+        />
+      </Routes>
+    </MemoryRouter>,
+    client,
+  );
+  expect(await screen.findByText("VALID")).toBeVisible();
+  editor.unmount();
+  vi.mocked(fetch).mockClear();
+  const resolved = render(tiles(), client);
+  expect(
+    await screen.findByRole("link", { name: /Reprinted/ }),
+  ).toHaveTextContent("VALID");
+  expect(fetch).not.toHaveBeenCalled();
+  resolved.unmount();
+  const old = mapCatalogCard({
+    ...fixtures["swsh4.5-58"],
+    category: "Trainer",
+  });
+  const { printingsQuery } = await import("@/features/catalog/catalog-queries");
+  client.setQueryData(printingsQuery(client, old, "standard").queryKey, {
+    cards: [old],
+    incomplete: false,
+  });
+  render(tiles(), client);
+  expect(
+    await screen.findByRole("link", { name: /Reprinted/ }),
+  ).toHaveTextContent("DRAFT · 1");
   expect(fetch).not.toHaveBeenCalled();
 });

@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { cardQuery, printingsQuery } from "@/features/catalog/catalog-queries";
 import { cardLegality, validateLegality } from "./validate-legality";
 import { expandedBannedCards } from "./expanded-bans";
 import { DeckStatus } from "./deck-checks";
@@ -263,23 +265,46 @@ function DeckTile({
 }
 
 function DeckTileStatus({ deck }: { deck: Deck }) {
-  const evidence = deck.entries.map((e) => e.snapshot);
-  const needsCheck = evidence.some((card) => {
+  const client = useQueryClient();
+  const cachedCards = deck.entries.flatMap((e) => {
+    const card = client.getQueryData(cardQuery(e.cardId).queryKey);
+    return card ? [card] : [];
+  });
+  const checks = deck.entries.map((e) => {
+    const card = cachedCards.find((card) => card.id === e.cardId) ?? e.snapshot;
+    const key = printingsQuery(client, card, deck.format).queryKey;
+    const state = client.getQueryState(key);
+    const data = client.getQueryData(key);
+    const complete =
+      state?.status === "success" &&
+      state.fetchStatus === "idle" &&
+      !state.isInvalidated &&
+      !data?.incomplete;
+    return { card, complete, cards: complete ? (data?.cards ?? []) : [] };
+  });
+  const printings = [...cachedCards, ...checks.flatMap((check) => check.cards)];
+  const evidence = [...deck.entries.map((e) => e.snapshot), ...printings];
+  const needsCheck = checks.some((check) => {
     const result = cardLegality(
-      card,
+      check.card,
       deck.format,
       evidence,
       expandedBannedCards,
     );
-    return !result.legal && result.code !== "L4";
+    return !result.legal && result.code !== "L4" && !check.complete;
   });
   return (
     <DeckStatus
       violations={[
         ...validateConstruction(deck.entries),
-        ...validateLegality(deck.entries, deck.format, [], expandedBannedCards),
+        ...validateLegality(
+          deck.entries,
+          deck.format,
+          printings,
+          expandedBannedCards,
+        ),
       ]}
-      pending={needsCheck}
+      unchecked={needsCheck}
     />
   );
 }

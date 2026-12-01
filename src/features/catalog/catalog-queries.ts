@@ -57,7 +57,7 @@ export const printingsQuery = (
         }),
       );
       let incomplete = false;
-      const candidates = ids.filter((id) => id !== target.id);
+      const candidates = ids.filter((id) => id !== target.id).reverse();
       for (let offset = 0; offset < candidates.length; offset += 4) {
         const batch = await Promise.allSettled(
           candidates

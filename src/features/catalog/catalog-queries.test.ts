@@ -141,3 +141,45 @@ test("printing query keys normalize mapped Card Names", () => {
       .queryKey,
   );
 });
+
+test("an old Switch tries the newest printing in its first detail batch", async () => {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const id = new URL(input).pathname.split("/").at(-1)!;
+      requests.push(id);
+      if (id === "tcgp") return Response.json({ sets: [] });
+      if (id === "cards")
+        return Response.json(
+          Array.from({ length: 12 }, (_, i) => ({
+            id: `switch-${i}`,
+            name: "Switch",
+            localId: String(i),
+          })),
+        );
+      return Response.json({
+        ...fixtures["me01-114"],
+        id,
+        name: "Switch",
+        legal: { standard: id === "switch-11" },
+      });
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const old = {
+    ...mapCatalogCard({ ...fixtures["swsh4.5-58"], category: "Trainer" }),
+    id: "old-switch",
+    name: "Switch",
+  };
+  client.setQueryData(["catalog", "card", old.id], old);
+  await client.fetchQuery(printingsQuery(client, old, "standard"));
+  expect(requests.filter((id) => id.startsWith("switch-"))).toEqual([
+    "switch-11",
+    "switch-10",
+    "switch-9",
+    "switch-8",
+  ]);
+});

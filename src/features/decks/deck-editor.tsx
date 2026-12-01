@@ -193,6 +193,18 @@ function Editor({
     .map((e) => e.snapshot.updated?.slice(0, 10))
     .filter((date): date is string => !!date)
     .sort()[0];
+  const legalityAnnouncement = [
+    legality.violations.map((v) => v.message).join(" "),
+    legality.pending ? `Checking… ${legality.pendingNames.join(", ")}.` : "",
+    legality.error
+      ? `Couldn’t check ${legality.incompleteNames.join(", ")}.`
+      : "",
+    !legality.pending && !legality.error && !legality.violations.length
+      ? "No Format legality violations."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div className="space-y-8">
       <Button asChild>
@@ -308,18 +320,7 @@ function Editor({
                 .map((v) => v.message)
                 .join(" ") || "No Construction violations."}
               {" Format legality: "}
-              {legality.violations.map((v) => v.message).join(" ")}
-              {legality.pending
-                ? `Checking… ${legality.pendingNames.join(", ")}.`
-                : ""}
-              {legality.error
-                ? `Couldn’t check ${legality.incompleteNames.join(", ")}.`
-                : ""}
-              {!legality.pending &&
-              !legality.error &&
-              !legality.violations.length
-                ? "No Format legality violations."
-                : ""}
+              {legalityAnnouncement}
             </p>
             {error && (
               <p

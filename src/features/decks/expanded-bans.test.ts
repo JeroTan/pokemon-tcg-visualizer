@@ -84,3 +84,18 @@ test("bans an exact Pokémon reprint but permits a different same-name Pokémon"
     ),
   ).toEqual({ legal: true, via: undefined });
 });
+
+test("an absent synthetic Reset Stamp 206a is banned through the Trainer reprint group", () => {
+  const stamp = expandedBannedCards.find((card) => card.id === "sm11-206")!;
+  expect(expandedBannedCards.some((card) => card.id === "sm11-206a")).toBe(
+    false,
+  );
+  expect(
+    cardLegality(
+      { ...stamp, id: "sm11-206a", number: "206a", legal: { expanded: true } },
+      "expanded",
+      [],
+      expandedBannedCards,
+    ),
+  ).toEqual({ legal: false, code: "L4" });
+});

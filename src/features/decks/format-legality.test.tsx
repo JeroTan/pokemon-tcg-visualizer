@@ -220,6 +220,11 @@ test("one failed Card Name lookup leaves other Card Names checked", async () => 
   await waitFor(() => expect(checks).toHaveTextContent("L1/L2: Miraidon ex"));
   expect(checks).toHaveTextContent("Couldn’t check Boss's Orders");
   expect(checks).not.toHaveTextContent("L1/L2: Boss's Orders");
+  expect(
+    screen.getByRole("status", { name: "Deck check updates" }).textContent,
+  ).toBe(
+    "Deck checks: Construction: You have 2 cards. Add 58 cards to reach 60. Format legality: L1/L2: Miraidon ex is not legal in Standard (2026 rotation, effective 2026-04-10). No legal printing of this exact Pokémon was found. Illegal printings: sv01-081. Couldn’t check Boss's Orders.",
+  );
 });
 
 test("Card page announces offline reprint errors and uses an accessible retry Button", async () => {
@@ -338,4 +343,59 @@ test("cached reprint results remain provisional while their refresh is pending",
   } finally {
     release();
   }
+});
+
+test("Card page retry shows only Checking until a failed retry restores the error", async () => {
+  const cache = client();
+  cache.setDefaultOptions({
+    queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
+  });
+  const old = mapCatalogCard({
+    ...fixtures["swsh4.5-58"],
+    category: "Trainer",
+  });
+  const { printingsQuery } = await import("@/features/catalog/catalog-queries");
+  cache.setQueryData(["catalog", "card", old.id], old);
+  cache.setQueryData(printingsQuery(cache, old, "standard").queryKey, {
+    cards: [old],
+    incomplete: true,
+  });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      await pending;
+      return new Response("offline", { status: 503 });
+    }),
+  );
+  render(
+    <QueryClientProvider client={cache}>
+      <MemoryRouter initialEntries={["/cards/card/swsh4.5-58"]}>
+        <Routes>
+          <Route
+            path="/cards/card/:id"
+            element={<CardPage profileId="ash" />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Reprint data could not be checked.",
+  );
+  try {
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Standard: Checking…")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  } finally {
+    release();
+  }
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Reprint data could not be checked.",
+  );
+  expect(screen.getByText("Standard: Unknown")).toBeVisible();
+  expect(screen.queryByText("Standard: Checking…")).toBeNull();
 });

@@ -13,26 +13,36 @@ export function DeckStatus({
   violations,
   pending = false,
   incomplete = false,
+  unchecked = false,
 }: {
   violations: readonly Violation[];
   pending?: boolean;
   incomplete?: boolean;
+  unchecked?: boolean;
 }) {
   const draft = violations.length > 0;
-  const uncertain = pending || incomplete;
+  const uncertain = unchecked || pending || incomplete;
   const Icon = uncertain ? WarningCircle : draft ? PencilSimple : CheckCircle;
   return (
     <span
+      role={unchecked ? "img" : undefined}
+      aria-label={
+        unchecked
+          ? "Format legality not checked yet. Open the Deck to check."
+          : undefined
+      }
       className={`label inline-flex items-center gap-2 rounded-pill border-2 px-3 py-2 ${uncertain ? "bg-bg-subtle" : draft ? "bg-accent" : "bg-success"}`}
     >
       <Icon size={20} weight="bold" aria-hidden="true" />
-      {pending
-        ? "CHECKING…"
-        : incomplete
-          ? "CHECKS INCOMPLETE"
-          : draft
-            ? `DRAFT · ${violations.length}`
-            : "VALID"}
+      {unchecked
+        ? "OPEN TO CHECK"
+        : pending
+          ? "CHECKING…"
+          : incomplete
+            ? "CHECKS INCOMPLETE"
+            : draft
+              ? `DRAFT · ${violations.length}`
+              : "VALID"}
     </span>
   );
 }
