@@ -8,7 +8,7 @@ const pages = {
     description:
       "The Catalog is coming soon. This is where you’ll discover Cards and find your next favourite.",
     icon: Cards,
-    color: "bg-pink",
+    color: "bg-blue-100",
     sticker: "Coming soon",
   },
   decks: {
@@ -18,7 +18,7 @@ const pages = {
     description:
       "Your Decks will live here, kept under your Active Profile. Deck building is coming soon.",
     icon: Stack,
-    color: "bg-teal",
+    color: "bg-blue-200",
     sticker: "Fresh start",
   },
   "how-to": {
@@ -28,7 +28,7 @@ const pages = {
     description:
       "Learning Cards are coming soon, with the core mechanics and Card Categories explained simply.",
     icon: BookOpenText,
-    color: "bg-blue",
+    color: "bg-blue-300",
     sticker: "Stay curious",
   },
 };

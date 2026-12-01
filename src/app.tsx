@@ -67,7 +67,7 @@ export function App() {
         </main>
       ) : error ? (
         <main className="grid min-h-dvh place-items-center p-6">
-          <section className="panel max-w-[480px] space-y-4 bg-pink">
+          <section className="panel max-w-[480px] space-y-4 bg-danger-soft">
             <WarningOctagon size={32} aria-hidden="true" />
             <h1 className="text-h2 font-sans font-bold">
               Profiles could not be opened
@@ -94,7 +94,7 @@ export function App() {
               <br />
               playing?
             </h1>
-            <div className="panel bg-pink">
+            <div className="panel bg-blue-100">
               <h2 className="mb-3">First, make it yours.</h2>
               <p className="mb-6">
                 Create a local Profile to get started. Your Profiles stay in

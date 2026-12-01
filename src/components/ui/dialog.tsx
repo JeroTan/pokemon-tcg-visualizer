@@ -21,7 +21,7 @@ export function DialogContent({
         className={cn(
           "dialog-panel fixed z-dialog overflow-y-auto overscroll-contain border border-ink bg-surface p-4 shadow-brutal-lg md:p-6",
           drawer
-            ? "drawer-panel inset-y-0 left-0 w-[min(320px,calc(100vw-32px))] bg-paper-2"
+            ? "drawer-panel inset-y-0 left-0 w-[min(320px,calc(100vw-32px))] bg-blue-100"
             : "left-1/2 top-1/2 w-[calc(100%-32px)] max-w-[480px] max-h-[calc(100dvh-32px)] -translate-x-1/2 -translate-y-1/2 rounded-panel",
           className,
         )}

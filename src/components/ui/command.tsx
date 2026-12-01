@@ -21,7 +21,7 @@ export function CommandInput({
   ...props
 }: ComponentProps<typeof CommandPrimitive.Input> & { onClear?: () => void }) {
   return (
-    <div className="flex min-h-11 items-center gap-2 rounded-pill border border-ink bg-surface pl-3 pr-1">
+    <div className="command-pill flex min-h-11 items-center gap-2 rounded-pill border border-ink bg-surface pl-3 pr-1">
       <MagnifyingGlass size={20} aria-hidden="true" />
       <CommandPrimitive.Input
         className={cn(
@@ -74,7 +74,7 @@ export function CommandItem({
   return (
     <CommandPrimitive.Item
       className={cn(
-        "command-item my-2 flex min-h-11 cursor-pointer items-center gap-2 break-words rounded-field border border-ink bg-surface px-3 py-2 font-bold data-[selected=true]:bg-yellow data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-45",
+        "command-item my-2 flex min-h-11 cursor-pointer items-center gap-2 break-words rounded-field border border-ink bg-surface px-3 py-2 font-bold data-[selected=true]:bg-accent data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-45",
         className,
       )}
       {...props}

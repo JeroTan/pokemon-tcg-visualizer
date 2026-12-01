@@ -13,30 +13,28 @@ const types = [
   "fairy",
   "colorless",
 ];
-const colors = Object.fromEntries(
-  [
-    "paper",
-    "paper-2",
-    "surface",
-    "ink",
-    "ink-muted",
-    "pink",
-    "orange",
-    "teal",
-    "yellow",
-    "blue",
-    "green",
-    "red",
-    "focus",
-  ].map((name) => [name, `var(--${name})`]),
-);
 
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     screens: { sm: "640px", md: "768px", lg: "1024px", xl: "1280px" },
     colors: {
-      ...colors,
+      bg: "var(--bg)",
+      "bg-subtle": "var(--bg-subtle)",
+      surface: "var(--surface)",
+      ink: "var(--ink)",
+      "ink-muted": "var(--ink-muted)",
+      "blue-100": "var(--blue-100)",
+      "blue-200": "var(--blue-200)",
+      "blue-300": "var(--blue-300)",
+      "blue-600": "var(--blue-600)",
+      "blue-700": "var(--blue-700)",
+      accent: "var(--accent)",
+      success: "var(--success)",
+      danger: "var(--danger)",
+      "danger-soft": "var(--danger-soft)",
+      focus: "var(--focus)",
+      white: "#ffffff",
       transparent: "transparent",
       current: "currentColor",
       type: Object.fromEntries(

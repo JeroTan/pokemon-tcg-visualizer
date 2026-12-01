@@ -9,7 +9,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "h-11 w-full min-w-0 rounded-field border border-ink bg-surface px-3 text-body aria-[invalid=true]:border-red disabled:cursor-not-allowed disabled:opacity-45",
+        "h-11 w-full min-w-0 rounded-field border border-ink bg-surface px-3 text-body aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45",
         className,
       )}
       {...props}

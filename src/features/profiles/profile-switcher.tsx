@@ -101,7 +101,7 @@ export function ProfileSwitcher({
             aria-haspopup="dialog"
           >
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-ink bg-yellow"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-ink bg-accent"
               aria-hidden="true"
             >
               {[...active.name][0].toUpperCase()}

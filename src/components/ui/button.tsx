@@ -4,15 +4,16 @@ import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "brutal-press inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-ink px-4 py-3 text-label font-bold uppercase tracking-[.04em]",
+  "brutal-press inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-ink px-4 py-3 text-label font-bold uppercase tracking-[.04em] text-ink",
   {
     variants: {
       variant: {
-        primary: "bg-orange",
+        primary: "bg-accent",
         secondary: "bg-surface",
-        accent: "bg-teal",
-        highlight: "bg-yellow",
-        destructive: "bg-red",
+        strong: "bg-blue-600 text-white",
+        accent: "bg-accent",
+        highlight: "bg-accent",
+        destructive: "bg-danger text-white",
         ghost: "button-ghost bg-transparent",
       },
     },

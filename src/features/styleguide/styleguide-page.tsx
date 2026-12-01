@@ -35,6 +35,7 @@ export function StyleguidePage() {
           <Button variant="primary">Primary</Button>
           <Button>Secondary</Button>
           <Button variant="accent">Accent</Button>
+          <Button variant="strong">Strong</Button>
           <Button variant="highlight">Highlight</Button>
           <Button variant="destructive">
             <Trash size={24} aria-hidden="true" />
@@ -74,7 +75,7 @@ export function StyleguidePage() {
           </IconButton>
         </div>
       </section>
-      <section className="panel space-y-6 bg-blue">
+      <section className="panel space-y-6 bg-blue-100">
         <h2>Text fields</h2>
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-2">
@@ -118,7 +119,7 @@ export function StyleguidePage() {
           </div>
         </div>
       </section>
-      <section className="panel space-y-6 bg-teal">
+      <section className="panel space-y-6 bg-blue-200">
         <h2>Popovers, search & dialogs</h2>
         <div className="flex flex-wrap gap-4">
           <Popover>
@@ -170,25 +171,39 @@ export function StyleguidePage() {
         <h2 className="mb-4">Colour tokens</h2>
         <div className="flex flex-wrap gap-3">
           {[
-            "paper",
-            "paper-2",
+            "bg",
+            "bg-subtle",
             "surface",
-            "pink",
-            "orange",
-            "teal",
-            "yellow",
-            "blue",
-            "green",
-            "red",
-          ].map((color) => (
-            <span
-              key={color}
-              className="rounded-field border border-ink px-4 py-3 font-bold"
-              style={{ backgroundColor: `var(--${color})` }}
-            >
-              {color}
-            </span>
-          ))}
+            "ink",
+            "ink-muted",
+            "blue-100",
+            "blue-200",
+            "blue-300",
+            "blue-600",
+            "blue-700",
+            "accent",
+            "success",
+            "danger",
+            "danger-soft",
+          ].map((color) => {
+            const whiteText =
+              color === "ink" ||
+              color === "blue-600" ||
+              color === "blue-700" ||
+              color === "danger";
+            return (
+              <span
+                key={color}
+                className="rounded-field border border-ink px-4 py-3 font-bold"
+                style={{
+                  backgroundColor: `var(--${color})`,
+                  color: whiteText ? "var(--surface)" : "var(--ink)",
+                }}
+              >
+                {color}
+              </span>
+            );
+          })}
         </div>
       </section>
     </div>

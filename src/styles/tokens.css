@@ -1,25 +1,29 @@
 :root {
-  --paper: #f6ecd9;
-  --paper-2: #efe1c6;
-  --surface: #fffbf2;
-  --ink: #141210;
-  --ink-muted: #4a443c;
-  --pink: #f7a8c8;
-  --orange: #f2702a;
-  --teal: #5dbfb2;
-  --yellow: #f9cf4a;
-  --blue: #8db4ec;
-  --green: #9bcb5a;
-  --red: #e5483a;
+  /* 60:30:10 white + blue-100/200/300 + blue-600/700 + accent palette (DESIGN.md §2.1) */
+  --bg: #ffffff;
+  --bg-subtle: #f2f6ff;
+  --surface: #ffffff;
+  --ink: #0b1b3a;
+  --ink-muted: #3d4b66;
+  --blue-100: #dce7ff;
+  --blue-200: #b9d0ff;
+  --blue-300: #8cb2ff;
+  --blue-600: #1f5fe0;
+  --blue-700: #1a4fbf;
+  --accent: #ffcb05;
+  --success: #7fd18b;
+  --danger: #d93a2b;
+  --danger-soft: #ffd9d4;
   --focus: var(--ink);
-  --focus-halo: var(--yellow);
+  --focus-halo: var(--accent);
+  /* Pokémon Type tokens */
   --type-grass: #8fcb5b;
   --type-fire: #f28a3c;
   --type-water: #6fb6ea;
   --type-lightning: #f9d648;
   --type-psychic: #c99ae0;
   --type-fighting: #d9925b;
-  --type-darkness: #6e7b8a;
+  --type-darkness: #5a6676;
   --type-metal: #b9c0c8;
   --type-dragon: #d2b24a;
   --type-fairy: #f4b3d6;

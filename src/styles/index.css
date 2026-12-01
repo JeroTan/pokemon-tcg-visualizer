@@ -9,7 +9,7 @@
   }
   body {
     margin: 0;
-    background: var(--paper);
+    background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -105,12 +105,25 @@
     display: inline-block;
     border: var(--border-w) solid var(--ink);
     border-radius: var(--radius-pill);
-    background: var(--yellow);
+    background: var(--accent);
     padding: var(--space-2) var(--space-4);
     font-weight: 700;
     text-transform: uppercase;
     transform: rotate(-4deg);
     box-shadow: var(--shadow-sm);
+  }
+  /* Composite pill input: focus ring goes on the wrapper, not the inner input (DESIGN.md §3). */
+  .command-pill {
+    outline: 3px solid transparent;
+    outline-offset: 3px;
+  }
+  .command-pill:focus-within {
+    outline-color: var(--focus);
+    box-shadow: 0 0 0 6px var(--focus-halo);
+  }
+  .command-pill :focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
   }
   .wordmark {
     display: flex;

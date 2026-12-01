@@ -34,7 +34,7 @@ export function Wordmark() {
           cx="14"
           cy="14"
           r="12"
-          fill="var(--orange)"
+          fill="var(--blue-600)"
           stroke="var(--ink)"
           strokeWidth="3"
         />
@@ -43,7 +43,7 @@ export function Wordmark() {
           cx="14"
           cy="14"
           r="4"
-          fill="var(--yellow)"
+          fill="var(--accent)"
           stroke="var(--ink)"
           strokeWidth="3"
         />
@@ -67,7 +67,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
               className={({ isActive }) =>
                 cn(
                   "brutal-press label flex min-h-11 items-center gap-3 rounded-pill border border-ink px-4 py-3",
-                  isActive ? "bg-orange" : "bg-surface",
+                  isActive ? "bg-blue-600 text-white" : "bg-surface",
                 )
               }
             >
@@ -109,7 +109,7 @@ export function AppShell({
     <>
       <a
         href="#content"
-        className="skip-link brutal-press rounded-pill border border-ink bg-yellow px-4 py-3 font-bold"
+        className="skip-link brutal-press rounded-pill border border-ink bg-accent px-4 py-3 font-bold"
         onClick={(event) => {
           event.preventDefault();
           document.getElementById("page-title")?.focus();
@@ -164,7 +164,7 @@ export function AppShell({
         />
       </header>
       <div className="min-h-[calc(100dvh-var(--nav-height))] lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
-        <aside className="hidden border-r border-ink bg-paper-2 p-4 lg:block">
+        <aside className="hidden border-r border-ink bg-blue-100 p-4 lg:block">
           <div className="sticky top-[calc(var(--nav-height)+24px)]">
             <p className="label mb-6 px-3 text-ink-muted">
               Make your next move
