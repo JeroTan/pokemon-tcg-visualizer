@@ -62,6 +62,7 @@ export function DeckChecks({
   incompleteNames = [],
   pending = false,
   incomplete = false,
+  cardNames = {},
 }: {
   violations: readonly Violation[];
   updated?: string;
@@ -69,6 +70,8 @@ export function DeckChecks({
   incompleteNames?: string[];
   pending?: boolean;
   incomplete?: boolean;
+  /** Optional card-id → display name (e.g. "Boss's Orders, Paldea Evolved 172"); falls back to the raw id. */
+  cardNames?: Record<string, string>;
 }) {
   return (
     <section className="space-y-3 border-t pt-4">
@@ -89,9 +92,9 @@ export function DeckChecks({
               </h3>
               {group.length ? (
                 <ul role="list" className="space-y-4">
-                  {group.map((violation) => (
+                  {group.map((violation, violationIndex) => (
                     <li
-                      key={`${violation.code}:${violation.cardIds.join(",")}`}
+                      key={`${violation.kind}:${violation.code}:${violation.cardIds.join(",")}:${violationIndex}`}
                       className="space-y-2"
                     >
                       <p className="flex items-start gap-2">
@@ -113,16 +116,16 @@ export function DeckChecks({
                               key={id}
                               href={`#${cardRowId(id)}`}
                               onClick={(event) => jumpTo(event, cardRowId(id))}
-                              className="break-all py-1 font-bold underline"
+                              className="inline-flex min-h-11 items-center break-words font-bold underline"
                             >
-                              Go to {id}
+                              Go to {cardNames[id] ?? id}
                             </a>
                           ))
                         ) : (
                           <a
                             href="#deck-cards"
                             onClick={(event) => jumpTo(event, "deck-cards")}
-                            className="py-1 font-bold underline"
+                            className="inline-flex min-h-11 items-center font-bold underline"
                           >
                             Go to Cards in this Deck
                           </a>

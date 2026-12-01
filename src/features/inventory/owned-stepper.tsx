@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/input";
 
 export function OwnedStepper({
   value,
@@ -41,7 +42,9 @@ export function OwnedStepper({
       <div className="inline-flex max-w-full items-center gap-1 rounded-pill border border-ink bg-surface p-1">
         <IconButton
           type="button"
-          aria-label="Decrease Owned Quantity"
+          aria-label={
+            value === 1 ? "Remove Card from Inventory" : "Decrease Owned Quantity"
+          }
           className="shrink-0 border-0 shadow-none"
           disabled={disabled || value === 0}
           onKeyDown={(event) => {
@@ -67,7 +70,7 @@ export function OwnedStepper({
           disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
-          className="min-h-11 w-16 min-w-0 rounded-field bg-surface text-center font-bold tabular-nums"
+          className="min-h-11 w-16 min-w-0 rounded-field bg-surface text-center font-bold tabular-nums aria-[invalid=true]:border aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft"
           onChange={(event) => {
             setDraft(event.target.value);
             setError("");
@@ -95,11 +98,7 @@ export function OwnedStepper({
           <Plus size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-danger">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }

@@ -31,7 +31,7 @@ function renderBlock(block: LearningBlock, key: number) {
   );
 }
 
-/** A single Learning Card (DESIGN.md §5): panel, icon, H3, summary, expandable detail, official rules link. */
+/** A single Learning Card (DESIGN.md §5): panel, icon, h2 title, summary, expandable detail, official rules link. */
 export function LearningCard({
   topic,
   expanded,
@@ -60,7 +60,7 @@ export function LearningCard({
       <div className="flex items-start justify-between gap-4">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pill border border-ink bg-surface shadow-brutal-sm"
+          className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-pill border border-ink bg-surface shadow-brutal-sm"
         >
           <Icon size={24} />
         </span>
@@ -68,9 +68,9 @@ export function LearningCard({
           {topic.sticker}
         </span>
       </div>
-      <h3 id={titleId} className="text-h3 font-bold uppercase tracking-[0.04em]">
+      <h2 id={titleId} className="text-h3 font-bold uppercase tracking-[0.04em]">
         {topic.title}
-      </h3>
+      </h2>
       <p className="text-body">{topic.summary}</p>
       <button
         type="button"
@@ -87,7 +87,9 @@ export function LearningCard({
             expanded ? "rotate-180" : undefined,
           )}
         />
-        Read more
+        {expanded ? "Show less" : "Read more"}
+        {" "}
+        <span className="sr-only">about {topic.title}</span>
       </button>
       <div
         id={detailsId}
@@ -95,7 +97,7 @@ export function LearningCard({
         className="learning-card-details space-y-4"
       >
         {topic.body.map((block, index) => renderBlock(block, index))}
-        <p className="mt-4 text-label text-ink-muted">
+        <p className="mt-4 text-label text-ink">
           Source: {topic.sources.join(" · ")}
         </p>
       </div>
@@ -107,7 +109,9 @@ export function LearningCard({
       >
         <ArrowSquareOut size={20} aria-hidden="true" />
         <span>
-          Official rules<span className="sr-only"> (opens in new tab)</span>
+          Official rules
+          <span className="sr-only"> for {topic.title}</span>
+          <span className="sr-only"> (opens in new tab)</span>
         </span>
       </a>
     </article>

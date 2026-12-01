@@ -12,8 +12,12 @@ export function DialogContent({
   className,
   children,
   drawer = false,
+  closeLabel = "Close dialog",
   ...props
-}: ComponentProps<typeof DialogPrimitive.Content> & { drawer?: boolean }) {
+}: ComponentProps<typeof DialogPrimitive.Content> & {
+  drawer?: boolean;
+  closeLabel?: string;
+}) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-dialog bg-[var(--scrim)]" />
@@ -31,7 +35,7 @@ export function DialogContent({
         <DialogPrimitive.Close asChild>
           <IconButton
             className="absolute right-4 top-4"
-            aria-label={drawer ? "Close navigation" : "Close dialog"}
+            aria-label={closeLabel}
           >
             <X size={24} aria-hidden="true" />
           </IconButton>
