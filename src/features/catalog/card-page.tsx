@@ -1,3 +1,5 @@
+import { InventoryPanel } from "@/features/inventory/inventory-panel";
+import { CardOwnershipImage } from "@/features/inventory/card-ownership-image";
 import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +8,7 @@ import { AddToDeckPanel } from "@/features/decks/add-to-deck-panel";
 import { CardBreadcrumbs } from "./card-breadcrumbs";
 import "./catalog.css";
 import { cardQuery } from "./catalog-queries";
-import { CardImage, TypeChips } from "./card-tile";
+import { TypeChips } from "./card-tile";
 import { CatalogError } from "./catalog-error";
 
 function Legality({ format, legal }: { format: string; legal?: boolean }) {
@@ -74,7 +76,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
       {card && (
         <div className="grid items-start gap-6 md:grid-cols-2">
           <div className="w-full max-w-[460px]">
-            <CardImage key={card.id} card={card} detail />
+            <CardOwnershipImage profileId={profileId} card={card} />
           </div>
           <section className="min-w-0 space-y-6" aria-labelledby="card-facts">
             <h2 id="card-facts">Card details</h2>
@@ -120,6 +122,7 @@ export default function CardPage({ profileId }: { profileId: string }) {
                 · TCGdex
               </p>
             </div>
+            <InventoryPanel profileId={profileId} card={card} />
             <div ref={addPanel} tabIndex={-1}>
               <AddToDeckPanel profileId={profileId} card={card} />
             </div>

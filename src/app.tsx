@@ -138,7 +138,7 @@ function AppContent() {
                 path="cards"
                 element={
                   <Suspense fallback={<CatalogSkeleton />}>
-                    <AllCardsPage />
+                    <AllCardsPage profileId={active.id} />
                   </Suspense>
                 }
               />

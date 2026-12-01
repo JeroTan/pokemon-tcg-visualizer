@@ -30,7 +30,8 @@ import {
 } from "./catalog-client";
 import { setsQuery } from "./catalog-queries";
 import { FilterBar } from "./filter-bar";
-import { CardGrid, type CardGridLayout } from "./card-grid";
+import { type CardGridLayout } from "./card-grid";
+import { OwnedCardGrid } from "./owned-card-grid";
 import { CatalogSkeleton } from "./catalog-loading";
 import { CatalogError } from "./catalog-error";
 import "./catalog.css";
@@ -41,7 +42,7 @@ const positions = new Map<
   { y: number; id: string; add?: boolean; layout: CardGridLayout }
 >();
 
-export default function AllCardsPage() {
+export default function AllCardsPage({ profileId }: { profileId: string }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -228,7 +229,9 @@ export default function AllCardsPage() {
                 <Button onClick={() => changeFilters({})}>Clear filters</Button>
               </div>
             )}
-            <CardGrid
+            <OwnedCardGrid
+              profileId={profileId}
+              pages={result.data?.pages ?? []}
               cards={cards}
               search={location.search}
               returnPosition={position}
