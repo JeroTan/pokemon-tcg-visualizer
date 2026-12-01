@@ -1,6 +1,5 @@
 .catalog-type[aria-pressed="true"] {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+  transform: translate(1px, 1px);
   box-shadow: var(--shadow-sm);
 }
 .catalog-select {
@@ -50,5 +49,43 @@
 /* Ownership affects official artwork only, never the frame, text or Type chips. */
 .card-image-not-owned {
   filter: grayscale(1);
-  opacity: .6;
+  opacity: 0.6;
+}
+
+.catalog-select,
+.catalog-card-detail select {
+  padding-inline-end: 2rem;
+}
+.catalog-compact-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--blue-100);
+}
+.catalog-quick-search input {
+  height: 44px;
+  padding-block: 0;
+}
+html.catalog-scrolling {
+  scroll-padding-top: calc(
+    var(--nav-height) + var(--catalog-sticky-height) + 12px
+  );
+}
+@media (min-width: 1024px) {
+  .catalog-compact-bar {
+    position: sticky;
+    top: var(--nav-height);
+    z-index: 10;
+    height: 72px;
+  }
+  .catalog-compact-bar > p {
+    flex-shrink: 0;
+  }
+  .catalog-filter-panel {
+    max-block-size: none;
+    overflow: visible;
+  }
 }

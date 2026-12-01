@@ -14,9 +14,10 @@ export function CardBreadcrumbs({
   const location = useLocation();
   // Coming from Inventory re-roots the trail; All Cards stays unchanged.
   const query = new URLSearchParams(location.search);
-  const state = location.state as
-    | { inventoryOrigin?: boolean; from?: string }
-    | null;
+  const state = location.state as {
+    inventoryOrigin?: boolean;
+    from?: string;
+  } | null;
   const fromInventory =
     query.get("from") === "inventory" ||
     query.get("origin") === "inventory" ||
@@ -53,12 +54,12 @@ export function CardBreadcrumbs({
         </li>
       </ol>
       <Link
-        to={setUrl}
-        title={setName}
+        to={fromInventory ? rootTo : setUrl}
+        title={fromInventory ? rootLabel : setName}
         className="inline-flex min-h-11 max-w-full items-center gap-2 underline underline-offset-4 md:hidden"
       >
         <CaretLeft size={20} aria-hidden="true" className="shrink-0" />
-        <span className="truncate">{setName}</span>
+        <span className="truncate">{fromInventory ? rootLabel : setName}</span>
       </Link>
     </nav>
   );

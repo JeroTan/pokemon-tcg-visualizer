@@ -78,7 +78,10 @@ export function CardTile({
   // Brief responses omit Types. Hydrate only the mounted virtual rows, through the shared cache.
   // Stored snapshots (e.g. Inventory) already carry Types; never hit the Catalog for them.
   const ownTypes = (card as Card).types;
-  const detail = useQuery({ ...cardQuery(card.id), enabled: ownTypes === undefined });
+  const detail = useQuery({
+    ...cardQuery(card.id),
+    enabled: ownTypes === undefined,
+  });
   const types = ownTypes ?? detail.data?.types;
   return (
     <div className="catalog-tile">
@@ -87,7 +90,7 @@ export function CardTile({
         to={`/cards/card/${encodeURIComponent(card.id)}${search}`}
         state={{ catalogOrigin: true }}
         onClick={() => onOpen(card.id)}
-        aria-label={`${card.name}, ${card.setId} ${card.number}`}
+        aria-label={`${card.name}, ${card.setId} ${card.number}${ownedQuantity === undefined ? "" : ownedQuantity > 0 ? `, OWNED · ${ownedQuantity}` : ", NOT OWNED"}${types?.length ? `, ${types.join(", ")}` : ""}`}
         className="brutal-press block rounded-panel border border-ink bg-surface p-2"
       >
         <CardImage key={card.id} card={card} notOwned={ownedQuantity === 0} />

@@ -77,12 +77,52 @@ test("own 2 + 1 of two Cards on their Card pages → Inventory shows both with c
   // Tiles open the Card page; breadcrumb starts from Inventory.
   await grid.getByRole("link", { name: /Charizard/ }).click();
   const trail = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(trail.getByRole("link", { name: "Inventory", exact: true })).toBeVisible();
-  await expect(trail.getByRole("link", { name: "All Cards", exact: true })).toHaveCount(0);
+  await expect(
+    trail.getByRole("link", { name: "Inventory", exact: true }),
+  ).toBeVisible();
+  await expect(
+    trail.getByRole("link", { name: "All Cards", exact: true }),
+  ).toHaveCount(0);
   await trail.getByRole("link", { name: "Inventory", exact: true }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Inventory", exact: true }),
   ).toBeVisible();
+
+  const inventoryTile = grid.getByRole("link", { name: /Charizard/ });
+  await inventoryTile.click();
+  await page.goBack();
+  await expect(inventoryTile).toBeFocused();
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: width < 1024 ? 650 : 900 });
+    await expect(
+      page.getByRole("button", { name: "Filters", exact: true }),
+    ).toBeVisible();
+    if (width < 1024) {
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
+      const drawer = page.getByRole("dialog", { name: "Filters", exact: true });
+      await expect(
+        drawer.getByRole("search", { name: "Filter your Inventory" }),
+      ).toBeVisible();
+      await drawer.getByRole("button", { name: "Show Cards" }).click();
+      await inventoryTile.scrollIntoViewIfNeeded();
+      const returnY = await page.evaluate(() => window.scrollY);
+      await inventoryTile.click();
+      await expect(
+        page
+          .getByRole("navigation", { name: "Breadcrumb" })
+          .getByRole("link", { name: "Inventory", exact: true }),
+      ).toBeVisible();
+      await page.goBack();
+      await expect(inventoryTile).toBeFocused();
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeCloseTo(returnY, -1);
+    } else {
+      expect(
+        (await page.locator(".catalog-compact-bar").boundingBox())!.height,
+      ).toBeLessThanOrEqual(72);
+    }
+  }
 
   // Filter narrows offline; no TCGdex calls on this screen. Filter state is in the URL.
   await page.route("https://api.tcgdex.net/**", (route) => route.abort());
@@ -90,16 +130,27 @@ test("own 2 + 1 of two Cards on their Card pages → Inventory shows both with c
   await page.getByRole("searchbox").fill("Charizard");
   await expect(page).toHaveURL(/#\/inventory\?name=Charizard$/);
   await expect(grid.getByRole("link", { name: /Charizard/ })).toBeVisible();
-  await expect(grid.getByRole("link", { name: /Boss's Orders/ })).toHaveCount(0);
+  await expect(grid.getByRole("link", { name: /Boss's Orders/ })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: /^1 card$/ }),
+  ).toBeVisible();
   await page.unroute("https://api.tcgdex.net/**");
   await page.unroute("https://assets.tcgdex.net/**");
 
   // Empty state for a brand-new Profile.
   await page.getByRole("button", { name: /Switch profile/ }).click();
-  await page.getByRole("button", { name: "Create profile", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: "Profile name (required)" }).fill("Misty");
-  await dialog.getByRole("button", { name: "Create profile", exact: true }).click();
+  await dialog
+    .getByRole("textbox", { name: "Profile name (required)" })
+    .fill("Misty");
+  await dialog
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Your Inventory is empty" }),
   ).toBeVisible();

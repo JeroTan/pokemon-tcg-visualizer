@@ -37,4 +37,39 @@ it("debounces name search and exposes labelled category, Type and set filters", 
   });
   await user.click(screen.getByRole("button", { name: "Clear search" }));
   expect(screen.getByRole("searchbox")).toHaveValue("");
+  expect(screen.getByRole("searchbox")).toHaveFocus();
+});
+
+it("counts actually hidden Types and accepts the Inventory landmark label", () => {
+  render(
+    <FilterBar
+      ariaLabel="Filter your Inventory"
+      filters={{ types: ["Metal", "Dragon"] }}
+      sets={[]}
+      onChange={() => {}}
+    />,
+  );
+  expect(
+    document.querySelector('search[aria-label="Filter your Inventory"]'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "+4 more" })).toBeInTheDocument();
+});
+it("hides the more disclosure when every Type is selected", () => {
+  render(
+    <FilterBar
+      filters={{
+        types: [
+          "Fighting",
+          "Darkness",
+          "Metal",
+          "Dragon",
+          "Fairy",
+          "Colorless",
+        ],
+      }}
+      sets={[]}
+      onChange={() => {}}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: /more/ })).toBeNull();
 });

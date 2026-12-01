@@ -80,19 +80,39 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
   await expect(
     page.getByRole("list", { name: "Cards" }).getByRole("link").first(),
   ).toBeVisible();
-  // The fixture ends with an empty 26th page. Finish paging before selecting a
-  // virtual row so subsequent responses cannot move that row out of the DOM.
-  await expect
-    .poll(
-      async () => {
-        await page.evaluate(() =>
-          window.scrollTo(0, document.body.scrollHeight),
+  test.setTimeout(60_000);
+  // Advance only after each server page is rendered. A tight repeated scroll loop
+  // can keep moving virtual rows while data arrives and miss the last sentinel.
+  const count = page.locator(".catalog-compact-bar [role=status]");
+  for (let serverPage = 1; serverPage <= 26; serverPage++) {
+    await expect
+      .poll(() =>
+        requests.some(
+          (url) =>
+            url.pathname.endsWith("/cards") &&
+            url.searchParams.get("pagination:page") === String(serverPage),
+        ),
+      )
+      .toBe(true);
+    await expect
+      .poll(async () =>
+        Number(
+          (await count.textContent())
+            ?.match(/[\d,]+/)?.[0]
+            .replaceAll(",", "") ?? 0,
+        ),
+      )
+      .toBeGreaterThanOrEqual(Math.min(serverPage * 48, 1200));
+    if (serverPage < 26) {
+      // Automatic paging may already have started the next request; a disabled
+      // button is deliberately a no-op, and a completed Catalog has no button.
+      await page
+        .getByRole("button", { name: "Load more Cards", exact: true })
+        .evaluateAll((buttons) =>
+          (buttons[0] as HTMLButtonElement | undefined)?.click(),
         );
-        return requests.filter((url) => url.pathname.endsWith("/cards")).length;
-      },
-      { timeout: 15_000, intervals: [100] },
-    )
-    .toBe(26);
+    }
+  }
   await expect(
     page.getByRole("status").filter({ hasText: /^1,200 cards$/ }),
   ).toBeVisible();
@@ -111,6 +131,7 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
     await document.fonts.ready;
     window.scrollTo(0, 12_000);
   });
+  await page.waitForLoadState("networkidle");
   let deepName: string | null = null;
   await expect
     .poll(async () => {
@@ -131,12 +152,12 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
               link.contains(center)
             );
           });
-          return target?.getAttribute("aria-label") ?? null;
+          return target?.getAttribute("data-card-id") ?? null;
         });
       return deepName;
     })
     .not.toBeNull();
-  const deepCard = page.getByRole("link", { name: deepName!, exact: true });
+  const deepCard = page.locator(`[data-card-id="${deepName}"]`);
   await expect(deepCard.getByText("Fire", { exact: true })).toBeVisible();
   await deepCard.scrollIntoViewIfNeeded();
   const deepY = await page.evaluate(() => window.scrollY);
@@ -148,9 +169,36 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBeCloseTo(deepY, -1);
-  await expect(
-    page.getByRole("link", { name: deepName!, exact: true }),
-  ).toBeFocused();
+  await expect(page.locator(`[data-card-id="${deepName}"]`)).toBeFocused();
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 12000));
+    await page.waitForLoadState("networkidle");
+    const bar = page.locator(".catalog-compact-bar");
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(72);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const focused = await page
+      .getByRole("list", { name: "Cards" })
+      .getByRole("link")
+      .evaluateAll((links) => {
+        const link = links.find(
+          (element) => element.getBoundingClientRect().top < 136,
+        ) as HTMLElement | undefined;
+        link?.focus();
+        return link?.getAttribute("data-card-id");
+      });
+    expect(focused).toBeTruthy();
+    await expect
+      .poll(async () => {
+        const tile = await page
+          .locator(`[data-card-id="${focused}"]`)
+          .boundingBox();
+        const sticky = await bar.boundingBox();
+        return tile!.y - (sticky!.y + sticky!.height);
+      })
+      .toBeGreaterThanOrEqual(0);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+  }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page
     .getByRole("searchbox", { name: "Card Name" })
@@ -162,8 +210,7 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
   await page.evaluate(() => window.scrollTo(0, 400));
   const y = await page.evaluate(() => window.scrollY);
   const card = page.getByRole("link", {
-    name: "Boss's Orders, me01 114",
-    exact: true,
+    name: /^Boss's Orders, me01 114,/,
   });
   await card.click();
   const dialog = page.getByRole("main");
@@ -188,7 +235,41 @@ test("server paging stays bounded and All Cards → Card page → Back keeps scr
     .toBeCloseTo(y, -1);
   await expect(card).toBeFocused();
   // Wait for the persister's trailing write, then prove the page works from IndexedDB.
-  await page.waitForTimeout(1200);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open("pokemon-tcg-catalog-cache");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const stored = await new Promise<string | undefined>(
+            (resolve, reject) => {
+              const request = db
+                .transaction("queries")
+                .objectStore("queries")
+                .get("REACT_QUERY_OFFLINE_CACHE");
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            },
+          );
+          if (!stored) return false;
+          return JSON.parse(stored).clientState.queries.some(
+            (query: {
+              queryKey: unknown[];
+              state: { data?: { pages?: { cards: unknown[] }[] } };
+            }) =>
+              query.queryKey[1] === "search" &&
+              JSON.stringify(query.queryKey).includes("Boss's Orders") &&
+              query.state.data?.pages?.[0]?.cards.length === 3,
+          );
+        } finally {
+          db.close();
+        }
+      }),
+    )
+    .toBe(true);
   await page.route("https://api.tcgdex.net/v2/en/**", (route) => route.abort());
   await page.reload();
   await expect(
@@ -387,6 +468,24 @@ test("All Cards adds two Boss's Orders printings, zero removes one, and reload k
     .fill("Boss's Orders");
   const tiles = page.getByRole("list", { name: "Cards" }).getByRole("listitem");
   await expect(tiles).toHaveCount(3);
+  await expect(
+    tiles.first().getByRole("button", { name: /Add Boss.*to deck/ }),
+  ).toHaveCount(0);
+  // With no Decks, opening a Card provides the Create deck action.
+  await tiles.first().getByRole("link").click();
+  await page.getByRole("button", { name: "Create deck", exact: true }).click();
+  const initialCreate = page.getByRole("dialog", {
+    name: "Create deck",
+    exact: true,
+  });
+  await initialCreate
+    .getByRole("textbox", { name: "Deck name (required)" })
+    .fill("Lugia Box");
+  await initialCreate
+    .getByRole("button", { name: "Create deck", exact: true })
+    .click();
+  await expect(initialCreate).not.toBeVisible();
+  await page.goBack();
   // The tile's Add button reaches the independent panel inside the current detail.
   const tileAdd = tiles
     .first()
@@ -394,17 +493,6 @@ test("All Cards adds two Boss's Orders printings, zero removes one, and reload k
   await tileAdd.focus();
   await tileAdd.press("Enter");
   const detail = page.getByRole("main");
-  await detail
-    .getByRole("button", { name: "Create deck", exact: true })
-    .click();
-  const create = page.getByRole("dialog", { name: "Create deck", exact: true });
-  await create
-    .getByRole("textbox", { name: "Deck name (required)" })
-    .fill("Lugia Box");
-  await create
-    .getByRole("button", { name: "Create deck", exact: true })
-    .click();
-  await expect(create).not.toBeVisible();
   const qty = detail.getByRole("spinbutton", { name: /Quantity/ });
   await qty.fill("4");
   await qty.press("Tab");
@@ -487,8 +575,7 @@ test("ownership greys only art, view mode resets, and I own 2 persists and stays
     .getByRole("searchbox", { name: "Card Name" })
     .fill("Boss's Orders");
   const tile = page.getByRole("link", {
-    name: "Boss's Orders, me01 114",
-    exact: true,
+    name: /^Boss's Orders, me01 114,/,
   });
   await expect(tile.getByText("NOT OWNED", { exact: true })).toBeVisible();
   await expect(tile.getByRole("img")).toHaveCSS("filter", "grayscale(1)");
@@ -567,4 +654,108 @@ test("ownership greys only art, view mode resets, and I own 2 persists and stays
   await page.goBack();
   await expect(tile.getByText("NOT OWNED", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("default browsing pages the newest released physical Set first and filters retain normal server search", async ({
+  page,
+}) => {
+  const requests: URL[] = [];
+  await mockCatalog(page, requests);
+  await page.route("https://api.tcgdex.net/v2/en/sets**", async (route) => {
+    const url = new URL(route.request().url());
+    requests.push(url);
+    if (url.pathname.endsWith("/sets")) {
+      await route.fulfill({
+        json: [
+          { id: "future", name: "Future" },
+          { id: "A1", name: "Pocket" },
+          { id: "swsh2", name: "Rebel Clash" },
+          { id: "base1", name: "Base Set" },
+        ],
+      });
+    } else
+      await route.fulfill({
+        json: {
+          releaseDate: url.pathname.endsWith("future")
+            ? "2999-01-01"
+            : "2020-05-01",
+          cardCount: { total: 2 },
+        },
+      });
+  });
+  await page.route("https://api.tcgdex.net/v2/en/cards?**", async (route) => {
+    const url = new URL(route.request().url());
+    requests.push(url);
+    const data =
+      url.searchParams.get("set.id") === "eq:swsh2"
+        ? [
+            { id: "swsh2-1", name: "New first", localId: "1" },
+            { id: "swsh2-2", name: "New second", localId: "2" },
+          ]
+        : [{ id: "base1-4", name: "Charizard", localId: "4" }];
+    await route.fulfill({ json: data });
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await start(page);
+  const links = page.getByRole("list", { name: "Cards" }).getByRole("link");
+  await expect(links).toHaveCount(3);
+  expect(
+    await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("data-card-id")),
+    ),
+  ).toEqual(["swsh2-1", "swsh2-2", "base1-4"]);
+  expect(
+    requests.some(
+      (url) =>
+        url.searchParams.get("sort:field") === "releaseDate" &&
+        url.searchParams.get("sort:order") === "DESC",
+    ),
+  ).toBe(true);
+  expect(requests.some((url) => url.pathname.endsWith("/sets/A1"))).toBe(false);
+  expect(
+    requests.some(
+      (url) =>
+        url.searchParams.get("set.id") === "neq:swsh2" &&
+        url.searchParams.get("pagination:page") === "1",
+    ),
+  ).toBe(true);
+  await page.getByRole("searchbox").fill("Charizard");
+  await expect(page).toHaveURL(/name=Charizard/);
+  await expect(links).toHaveCount(1);
+  const filtered = requests.find(
+    (url) => url.searchParams.get("name") === "Charizard",
+  )!;
+  expect(filtered.searchParams.has("set.id")).toBe(false);
+  expect(filtered.searchParams.get("pagination:page")).toBe("1");
+});
+
+test("offline errors use plain copy, correct headings and recovery navigation without a zero count", async ({
+  page,
+}) => {
+  await mockCatalog(page, []);
+  await page.route("https://api.tcgdex.net/v2/en/**", (route) => route.abort());
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  await expect(
+    page.getByRole("heading", {
+      name: "Sets could not be loaded",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Cards unavailable" }),
+  ).toBeVisible();
+  await expect(page.getByText("Failed to fetch", { exact: false })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: /^0 cards$/ }),
+  ).toHaveCount(0);
+  await page.goto("./#/cards/card/missing-999?from=inventory");
+  await expect(
+    page.getByRole("heading", { name: "Card unavailable", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to Inventory", exact: true }),
+  ).toHaveAttribute("href", "#/inventory");
 });

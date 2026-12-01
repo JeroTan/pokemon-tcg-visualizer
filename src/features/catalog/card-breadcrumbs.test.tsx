@@ -47,8 +47,9 @@ test("Card page from Inventory starts the trail at Inventory, All Cards unchange
     </MemoryRouter>,
   );
   const trail = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
-  const root = trail.getByRole("link", { name: "Inventory" });
-  expect(root).toHaveAttribute("href", "/inventory");
+  const roots = trail.getAllByRole("link", { name: "Inventory" });
+  expect(roots).toHaveLength(2);
+  roots.forEach((root) => expect(root).toHaveAttribute("href", "/inventory"));
   expect(trail.queryByRole("link", { name: "All Cards" })).toBeNull();
   // rest of the trail is unchanged
   expect(trail.getAllByRole("listitem")).toHaveLength(3);

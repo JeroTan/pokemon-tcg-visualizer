@@ -138,7 +138,21 @@ export function CardGrid({
                 key={card.id}
                 aria-posinset={row.index * columns + index + 1}
                 aria-setsize={hasNextPage ? -1 : cards.length}
-                onFocusCapture={() => setFocusedRow(row.index)}
+                onFocusCapture={(event) => {
+                  setFocusedRow(row.index);
+                  const target = event.target as HTMLElement;
+                  const top = target.getBoundingClientRect().top;
+                  const clearance =
+                    Number.parseFloat(
+                      getComputedStyle(document.documentElement)
+                        .scrollPaddingTop,
+                    ) || 0;
+                  if (top < clearance)
+                    window.scrollBy({
+                      top: top - clearance,
+                      behavior: "instant",
+                    });
+                }}
               >
                 <CardTile
                   card={card}
