@@ -457,7 +457,7 @@ test("All Cards adds two Boss's Orders printings, zero removes one, and reload k
   await expect(page.getByRole("spinbutton")).toHaveCount(1);
   await expect(
     page.getByRole("status").filter({ hasText: "Removed" }),
-  ).toHaveText("Removed Boss's Orders, swsh4.5 58 from this Deck.");
+  ).toContainText("Removed Boss's Orders, swsh4.5 58 from this Deck.");
   await expect(
     page.getByRole("heading", { name: "Cards in this Deck" }),
   ).toBeFocused();

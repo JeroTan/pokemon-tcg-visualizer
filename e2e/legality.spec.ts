@@ -100,7 +100,12 @@ test("Standard accepts an old Boss's Orders via reprint, flags a G-only Card, an
   );
   await page.reload();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const checks = page.getByRole("status", { name: "Deck checks" });
+  const checks = page.getByRole("region", { name: "Deck checks" });
+  const announcements = page.getByRole("status", {
+    name: "Deck check updates",
+  });
+  await expect(announcements).toContainText("L1/L2:");
+  await expect(announcements).not.toContainText("L1/L2: Boss's Orders");
   await expect(checks).toContainText("L1/L2:");
   await expect(checks).not.toContainText("L1/L2: Boss's Orders");
   const legality = checks.locator("div.space-y-3").filter({
@@ -130,6 +135,7 @@ test("Standard accepts an old Boss's Orders via reprint, flags a G-only Card, an
   await page.getByRole("combobox", { name: /^Format/ }).click();
   await page.getByRole("option", { name: "Expanded" }).click();
   await expect(legality).toContainText("No Format legality violations.");
+  await expect(announcements).toContainText("No Format legality violations.");
   await expect(page.getByText("VALID", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("VALID", { exact: true })).toBeVisible();

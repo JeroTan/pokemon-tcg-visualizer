@@ -40,19 +40,29 @@ test("adds the chosen quantity only to an Active Profile Deck and resets when th
   expect(
     screen.queryByRole("option", { name: /Water/ }),
   ).not.toBeInTheDocument();
+  const live = screen.getByRole("status", { name: "Deck notification" });
+  expect(live).toBeEmptyDOMElement();
   const quantity = screen.getByRole("spinbutton");
   await user.clear(quantity);
   await user.type(quantity, "4");
   await user.tab();
   await user.click(screen.getByRole("button", { name: "Add to deck" }));
-  expect(
-    await screen.findByText("Added 4 × Boss's Orders to Lugia Box."),
-  ).toHaveAttribute("aria-live", "polite");
+  await waitFor(() =>
+    expect(live).toHaveTextContent("Added 4 × Boss's Orders to Lugia Box."),
+  );
+  expect(live).toHaveAttribute("aria-live", "polite");
+  expect(screen.getByRole("status", { name: "Deck notification" })).toBe(live);
   expect((await store.getDeck("ash", ash.id))?.entries[0]).toMatchObject({
     qty: 4,
     snapshot: card,
   });
   expect((await store.getDeck("misty", misty.id))?.entries).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Add to deck" }));
+  await waitFor(() =>
+    expect(live).toHaveTextContent("Added 4 × Boss's Orders to Lugia Box."),
+  );
+  expect(screen.getByRole("status", { name: "Deck notification" })).toBe(live);
+  expect((await store.getDeck("ash", ash.id))?.entries[0].qty).toBe(8);
   view.rerender(<AddToDeckPanel profileId="misty" card={card} store={store} />);
   expect(
     await screen.findByRole("option", { name: /Water/ }),
@@ -84,9 +94,11 @@ test("offers Create deck when none exist and selects the created Deck", async ()
     expect(screen.getByRole("combobox", { name: "Deck" })).toHaveFocus(),
   );
   await user.click(screen.getByRole("button", { name: "Add to deck" }));
-  expect(
-    await screen.findByText("Added 1 × Boss's Orders to Lugia Box."),
-  ).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Deck notification" }),
+    ).toHaveTextContent("Added 1 × Boss's Orders to Lugia Box."),
+  );
 });
 
 test("a Deck deleted after selection reports a failed add without inventing a Deck", async () => {
