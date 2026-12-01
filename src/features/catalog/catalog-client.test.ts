@@ -13,6 +13,7 @@ import pocketCards from "./fixtures/pocket-cards.json";
 import energy from "./fixtures/fire-energy.json";
 import pocket from "./fixtures/pocket-series.json";
 import { createCatalogClient } from "./catalog-client";
+import imageReadySets from "./fixtures/image-ready-sets.json";
 
 const requests: URL[] = [];
 function serve(cards: unknown) {
@@ -249,6 +250,7 @@ it("finds the newest released physical Set in server release order, skipping fut
             ? "2999-01-01"
             : "2020-01-01",
           cardCount: { total: 120 },
+          cards: [{ image: "https://assets.tcgdex.net/en/latest/1" }],
         };
       return new Response(JSON.stringify(data));
     }),
@@ -262,6 +264,54 @@ it("finds the newest released physical Set in server release order, skipping fut
       (path) => path.endsWith("/sets/pocket") || path.endsWith("/sets/old"),
     ),
   ).toBe(false);
+});
+it("skips an image-less newest Set, accepts 80 percent coverage and caches the decision for the session", async () => {
+  const fetchMock = vi.fn(async (input: string) => {
+    const url = new URL(input);
+    const data = url.pathname.endsWith("/series/tcgp")
+      ? { sets: [] }
+      : url.pathname.endsWith("/sets")
+        ? imageReadySets.map(({ id, name }) => ({ id, name }))
+        : imageReadySets.find((set) =>
+            url.pathname.endsWith(`/sets/${set.id}`),
+          );
+    return new Response(JSON.stringify(data));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const client = createCatalogClient();
+  const first = client.newestReleasedSet();
+  expect(client.newestReleasedSet()).toBe(first);
+  expect(await first).toEqual({ id: "ready", total: 5 });
+  const calls = fetchMock.mock.calls.length;
+  expect(await client.newestReleasedSet()).toEqual({ id: "ready", total: 5 });
+  expect(fetchMock).toHaveBeenCalledTimes(calls);
+});
+
+it.each([
+  { cards: [] },
+  { cards: [{ image: " " }] },
+  { cards: [{ image: "image" }, {}, {}, {}, {}] },
+])("rejects empty or insufficient image coverage: %j", async ({ cards }) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input);
+      return new Response(
+        JSON.stringify(
+          url.pathname.endsWith("/series/tcgp")
+            ? { sets: [] }
+            : url.pathname.endsWith("/sets")
+              ? [{ id: "thin" }]
+              : {
+                  releaseDate: "2020-01-01",
+                  cards,
+                  cardCount: { total: cards.length },
+                },
+        ),
+      );
+    }),
+  );
+  expect(await createCatalogClient().newestReleasedSet()).toBeNull();
 });
 it("turns a network exception into plain recovery copy", async () => {
   vi.stubGlobal(
