@@ -70,7 +70,7 @@ export function CatalogFilterShell({
                 Filters
               </Button>
             </DialogTrigger>
-            <DialogContent drawer className="w-[min(480px,calc(100%-24px))]">
+            <DialogContent drawer closeLabel="Close filters" className="w-[min(480px,calc(100%-24px))]">
               <DialogTitle className="mb-2 pr-12 text-h2 font-bold">
                 Filters
               </DialogTitle>
