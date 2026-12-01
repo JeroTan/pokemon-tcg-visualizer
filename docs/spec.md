@@ -156,6 +156,48 @@ Each Profile keeps an Inventory: for every printing it owns, how many copies. Al
 
 Importing a collection from other apps or files, card condition and grading, trades, prices and tracking separate physical binders.
 
+## Addendum 2 (2026-12-02): Add cards inside the Deck editor
+
+Owner decision: building a Deck shouldn't require leaving the editor. The Deck editor gets an **Add cards panel** that searches All Cards by default, with a "My Inventory only" toggle, and changes quantities with − / +. On desktop, results can also be dragged onto the deck list as an enhancement; + / − is always the accessible alternative.
+
+### Problem Statement
+
+To add a Card today, a player leaves the Deck editor, finds the Card in All Cards, opens it or uses its "+" button, adds it to the Deck, and comes back. Building a 60-card Deck that way means dozens of round trips, and the Deck checks and Wishlist can't be watched while adding.
+
+### Solution
+
+An "Add cards" button in the Deck editor opens a panel (a side panel on large screens, a full-screen sheet on smaller ones). The panel searches the Catalog with the same filters as All Cards, can be limited to the Profile's Inventory or to Cards legal in the Deck's Format, and lists results with ownership and "In deck: N". The player adds or removes copies with − / + and sees the deck list, n/60, Deck checks, Draft and Wishlist update immediately. On desktop they can also drag a result onto the deck list to add a copy.
+
+### User Stories
+
+67. As a player, I want to add Cards from inside the Deck editor, so that I don't lose my place while building.
+68. As a player, I want the panel to search the whole Catalog with the same filters as All Cards, so that finding Cards feels familiar.
+69. As a player, I want a "My Inventory only" toggle, so that I can build from Cards I already own.
+70. As a player, I want a "Legal in {Format}" toggle, so that I only see Cards I can play in this Deck.
+71. As a player, I want each result to show how many are already in the Deck and how many I own, so that I know what to add.
+72. As a player, I want − / + on each result, so that I can change quantities in one click or key press.
+73. As a player, I want the deck list, n/60, Deck checks, Draft and Wishlist to update as I add Cards, so that I see the effect right away.
+74. As a desktop player, I want to drag a result onto the deck list to add a copy, so that building feels direct.
+75. As a keyboard or screen-reader user, I want every add to work without dragging and to be announced, so that the feature is fully accessible.
+76. As a phone user, I want the panel as a full-screen sheet, so that it's usable on a small screen.
+
+### Implementation Decisions
+
+- **Panel:** a new component in the Deck editor that reuses the shared Catalog filter shell, the Catalog client and paged queries, the Inventory store (for the "My Inventory only" offline search and ownership), the Deck store mutations (addCard / setQuantity) and the reprint-aware legality check (for the "Legal in {Format}" toggle). No new storage.
+- **Responsive:** a side panel at xl; below xl a Dialog sheet. Focus goes to search on open and returns to the trigger on close.
+- **Drag and drop:** an accessible drag library (dnd-kit) with pointer sensors only for dragging. A drop on the deck list adds one copy. The + button is the single-pointer and keyboard alternative (WCAG 2.5.7). Touch doesn't start drags.
+- **Announcements:** quantity changes go through the editor's single consolidated polite region.
+
+### Testing Decisions
+
+- Component tests for the panel: search, both toggles, − / + changing Deck quantity, "In deck" and "OWNED" values, focus on open and close.
+- Drag and drop: a Playwright pointer drag adds one copy; a keyboard test proves + gives the same result without drag.
+- End-to-end: build a small Deck entirely from the panel and see n/60, Deck checks and Wishlist update; mobile sheet at 375px; axe reports 0 violations with the panel open.
+
+### Out of Scope (addendum 2)
+
+Dragging to reorder Deck rows, dragging between Decks, bulk-importing Deck lists, and touch drag.
+
 ## Build order (slices)
 
 Visual design for every slice: [DESIGN.md](../DESIGN.md).
