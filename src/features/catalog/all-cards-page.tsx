@@ -12,14 +12,11 @@ import {
   useNavigationType,
   useSearchParams,
 } from "react-router-dom";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Cards } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import {
-  catalogClient,
-  pokemonTypes,
-  type CardFilters,
-} from "./catalog-client";
+import { pokemonTypes, type CardFilters } from "./catalog-client";
+import { useCatalogSearch } from "./use-catalog-search";
 import { setsQuery } from "./catalog-queries";
 import { CatalogFilterShell } from "./catalog-filter-shell";
 import { deckStore } from "@/features/decks/deck-store";
@@ -71,58 +68,7 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
     [params],
   );
   const sets = useQuery(setsQuery);
-  const unfiltered =
-    !filters.name &&
-    !filters.category &&
-    !filters.types?.length &&
-    !filters.setId;
-  const newest = useQuery({
-    // Session-only: do not persist an image-readiness decision across reloads.
-    queryKey: ["catalog-session", "image-ready-set"],
-    queryFn: () => catalogClient.newestReleasedSet(),
-    enabled: unfiltered,
-  });
-  const result = useInfiniteQuery({
-    queryKey: [
-      "catalog",
-      "search",
-      filters,
-      unfiltered ? newest.data?.id : null,
-    ],
-    enabled: !unfiltered || newest.isSuccess,
-    queryFn: async ({ pageParam }) => {
-      const latest = unfiltered ? newest.data : undefined;
-      const firstPages = latest ? Math.ceil(latest.total / 48) : 0;
-      if (latest && pageParam <= firstPages) {
-        const page = await catalogClient.searchCards({
-          setId: latest.id,
-          page: pageParam,
-          pageSize: 48,
-        });
-        return { ...page, nextPage: pageParam + 1 };
-      }
-      const page = await catalogClient.searchCards({
-        ...filters,
-        page: pageParam - firstPages,
-        pageSize: 48,
-        excludeSetId: latest?.id,
-      });
-      return {
-        ...page,
-        nextPage: page.nextPage ? page.nextPage + firstPages : undefined,
-      };
-    },
-    initialPageParam: 1,
-    getNextPageParam: (page) => page.nextPage,
-  });
-  const cards = useMemo(() => {
-    const unique = new Map(
-      result.data?.pages
-        .flatMap((page) => page.cards)
-        .map((card) => [card.id, card]),
-    );
-    return [...unique.values()];
-  }, [result.data]);
+  const { result, cards, newest, unfiltered } = useCatalogSearch(filters);
   const changeFilters = useCallback(
     (next: CardFilters) => {
       const query = new URLSearchParams();

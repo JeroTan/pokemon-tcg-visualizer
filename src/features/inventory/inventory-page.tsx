@@ -1,3 +1,4 @@
+import { matchesInventoryFilters } from "./inventory-filters";
 import { useCallback, useMemo, useLayoutEffect, useRef } from "react";
 import {
   Link,
@@ -7,7 +8,7 @@ import {
 } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Archive, Cards } from "@phosphor-icons/react";
-import { cardCategories, type Card } from "@/domain/card";
+import { cardCategories } from "@/domain/card";
 import { Button } from "@/components/ui/button";
 import {
   pokemonTypes,
@@ -28,20 +29,6 @@ const positions = new Map<
 
 const ownedListKey = (profileId: string) =>
   ["inventory", profileId, "page", "owned-list"] as const;
-
-/** Filtering runs locally over stored snapshots; Inventory never calls TCGdex. */
-function matchesFilters(card: Card, filters: CardFilters): boolean {
-  const name = filters.name?.trim().toLowerCase();
-  if (name && !card.name.toLowerCase().includes(name)) return false;
-  if (filters.category && card.category !== filters.category) return false;
-  if (
-    filters.types?.length &&
-    !filters.types.some((type) => (card.types ?? []).includes(type))
-  )
-    return false;
-  if (filters.setId && card.setId !== filters.setId) return false;
-  return true;
-}
 
 export function InventoryPage({
   profileId,
@@ -108,7 +95,10 @@ export function InventoryPage({
   }, [entries]);
 
   const filtered = useMemo(
-    () => entries.filter((entry) => matchesFilters(entry.snapshot, filters)),
+    () =>
+      entries.filter((entry) =>
+        matchesInventoryFilters(entry.snapshot, filters),
+      ),
     [entries, filters],
   );
 

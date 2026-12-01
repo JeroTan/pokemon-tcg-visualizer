@@ -1,3 +1,4 @@
+import type { Card } from "@/domain/card";
 import {
   inventoryStore,
   type InventoryStore,
@@ -9,6 +10,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cardQuery } from "@/features/catalog/catalog-queries";
 import { useFormatLegality } from "./use-format-legality";
 import {
+  lazy,
+  Suspense,
   useEffect,
   useId,
   useRef,
@@ -40,6 +43,8 @@ import { validateConstruction } from "./validate-construction";
 import { DeckChecks, DeckStatus } from "./deck-checks";
 import { cardRowId } from "./deck-row-id";
 import { FormatSelect } from "./format-select";
+
+const AddCardsPanel = lazy(() => import("./add-cards-panel"));
 
 const desktopQuery = "(min-width: 1280px)";
 function subscribeDesktop(callback: () => void) {
@@ -89,6 +94,9 @@ function Editor({
     isDesktop,
     () => false,
   );
+  const [panelOpen, setPanelOpen] = useState(false);
+  const panelTrigger = useRef<HTMLButtonElement>(null);
+  const [resultMessage, setResultMessage] = useState("");
   const [deck, setDeck] = useState<Deck>();
   const [announcement, setAnnouncement] = useState({ saved: "", checks: "" });
   const queryClient = useQueryClient();
@@ -194,6 +202,36 @@ function Editor({
       if (mounted.current) setBusy(false);
     }
   }
+  async function panelQuantity(card: Card, qty: number) {
+    if (!deck || busy) return;
+    setBusy(true);
+    setError("");
+    setSaved("");
+    try {
+      const current =
+        deck.entries.find((entry) => entry.cardId === card.id)?.qty ?? 0;
+      const updated =
+        qty > current
+          ? await store.addCard(deck.id, card, qty - current)
+          : await store.setQuantity(deck.id, card.id, qty);
+      if (mounted.current) {
+        setDeck(updated);
+        setSaved(
+          `${qty > current ? "Added" : "Removed"} ${card.name}, now ${qty} in deck.`,
+        );
+      }
+    } catch {
+      if (mounted.current)
+        setError("The quantity could not be saved. Try again.");
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  function closePanel() {
+    setPanelOpen(false);
+    setResultMessage("");
+    requestAnimationFrame(() => panelTrigger.current?.focus());
+  }
   async function refreshCards() {
     if (!deck || busy) return;
     setBusy(true);
@@ -271,6 +309,19 @@ function Editor({
     );
     return () => clearTimeout(timer);
   }, [deck, saved, checksMessage]);
+  const liveRegion = (
+    <div
+      role="status"
+      aria-label="Deck check updates"
+      aria-live="polite"
+      aria-atomic="true"
+      className={announcement.saved ? "text-ink-muted" : "sr-only"}
+    >
+      <span>{announcement.saved}</span>
+      <span className="sr-only"> {panelOpen ? resultMessage : ""}</span>
+      <span className="sr-only"> {announcement.checks}</span>
+    </div>
+  );
   const summaryPanel = deck ? (
     <aside
       className="panel space-y-6 bg-blue-100 xl:sticky xl:top-[calc(var(--nav-height)+24px)] xl:max-h-[calc(100dvh-var(--nav-height)-48px)] xl:overflow-y-auto"
@@ -452,16 +503,16 @@ function Editor({
       <h1 id="page-title" tabIndex={-1}>
         {deck?.name ?? (!loaded || error ? "Deck" : "Deck not found")}
       </h1>
-      <div
-        role="status"
-        aria-label="Deck check updates"
-        aria-live="polite"
-        aria-atomic="true"
-        className={announcement.saved ? "text-ink-muted" : "sr-only"}
-      >
-        <span>{announcement.saved}</span>
-        <span className="sr-only"> {announcement.checks}</span>
-      </div>
+      {deck && (
+        <Button
+          ref={panelTrigger}
+          aria-expanded={panelOpen}
+          onClick={() => setPanelOpen(true)}
+        >
+          Add cards
+        </Button>
+      )}
+      {(!panelOpen || desktop) && liveRegion}
       {!loaded ? (
         <p role="status" className="panel bg-bg-subtle">
           Opening your Deck…
@@ -498,13 +549,50 @@ function Editor({
         <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
           {desktop ? (
             <>
-              {cardsPanel}
-              {summaryPanel}
+              {panelOpen ? (
+                <>
+                  <div className="min-w-0 space-y-8">
+                    {cardsPanel}
+                    {summaryPanel}
+                  </div>
+                  <Suspense fallback={<p>Opening Add cards…</p>}>
+                    <AddCardsPanel
+                      deck={deck}
+                      inventory={inventory}
+                      desktop
+                      busy={busy}
+                      onClose={closePanel}
+                      onQuantity={(card, qty) => void panelQuantity(card, qty)}
+                      onResultMessage={setResultMessage}
+                      liveRegion={liveRegion}
+                    />
+                  </Suspense>
+                </>
+              ) : (
+                <>
+                  {cardsPanel}
+                  {summaryPanel}
+                </>
+              )}
             </>
           ) : (
             <>
               {summaryPanel}
               {cardsPanel}
+              {panelOpen && (
+                <Suspense fallback={<p>Opening Add cards…</p>}>
+                  <AddCardsPanel
+                    deck={deck}
+                    inventory={inventory}
+                    desktop={false}
+                    busy={busy}
+                    onClose={closePanel}
+                    onQuantity={(card, qty) => void panelQuantity(card, qty)}
+                    onResultMessage={setResultMessage}
+                    liveRegion={liveRegion}
+                  />
+                </Suspense>
+              )}
             </>
           )}
         </div>
