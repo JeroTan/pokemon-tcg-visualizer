@@ -77,7 +77,8 @@ export default function AllCardsPage({ profileId }: { profileId: string }) {
     !filters.types?.length &&
     !filters.setId;
   const newest = useQuery({
-    queryKey: ["catalog", "newest-released-set"],
+    // Session-only: do not persist an image-readiness decision across reloads.
+    queryKey: ["catalog-session", "image-ready-set"],
     queryFn: () => catalogClient.newestReleasedSet(),
     enabled: unfiltered,
   });

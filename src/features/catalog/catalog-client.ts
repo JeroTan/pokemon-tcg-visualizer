@@ -129,6 +129,7 @@ export function mapCatalogCard(card: ApiCard): Card {
 }
 export function createCatalogClient() {
   let pocketIds: Promise<Set<string>> | undefined;
+  let imageReadySet: Promise<{ id: string; total: number } | null> | undefined;
   function excludedSets() {
     pocketIds ??= request<{ sets: CatalogSet[] }>("series/tcgp")
       .then((series) => new Set(series.sets.map((set) => set.id)))
@@ -139,23 +140,38 @@ export function createCatalogClient() {
     return pocketIds;
   }
   return {
-    async newestReleasedSet(): Promise<{ id: string; total: number } | null> {
-      const excluded = await excludedSets();
-      // TCGdex sorts full Set records before returning briefs (releaseDate is not in briefs).
-      const sets = await request<
-        (CatalogSet & { cardCount?: { total: number } })[]
-      >("sets?sort:field=releaseDate&sort:order=DESC");
-      const today = new Date().toISOString().slice(0, 10);
-      for (const set of sets) {
-        if (excluded.has(set.id)) continue;
-        const detail = await request<{
-          releaseDate: string;
-          cardCount: { total: number };
-        }>(`sets/${encodeURIComponent(set.id)}`);
-        if (detail.releaseDate && detail.releaseDate <= today)
-          return { id: set.id, total: detail.cardCount.total };
-      }
-      return null;
+    newestReleasedSet(): Promise<{ id: string; total: number } | null> {
+      // Reuse the decision (and concurrent lookup) for this browser session.
+      imageReadySet ??= (async () => {
+        const excluded = await excludedSets();
+        // TCGdex sorts full Set records before returning briefs (releaseDate is not in briefs).
+        const sets = await request<
+          (CatalogSet & { cardCount?: { total: number } })[]
+        >("sets?sort:field=releaseDate&sort:order=DESC");
+        const today = new Date().toISOString().slice(0, 10);
+        for (const set of sets) {
+          if (excluded.has(set.id)) continue;
+          const detail = await request<{
+            releaseDate: string;
+            cardCount: { total: number };
+            cards?: ApiBrief[];
+          }>(`sets/${encodeURIComponent(set.id)}`);
+          const cards = detail.cards ?? [];
+          const withImages = cards.filter((card) => card.image?.trim()).length;
+          if (
+            detail.releaseDate &&
+            detail.releaseDate <= today &&
+            cards.length > 0 &&
+            withImages / cards.length >= 0.8
+          )
+            return { id: set.id, total: detail.cardCount.total };
+        }
+        return null;
+      })().catch((error) => {
+        imageReadySet = undefined;
+        throw error;
+      });
+      return imageReadySet;
     },
     async listPrintings(name: string, pageSize = 100): Promise<string[]> {
       const excluded = await excludedSets();

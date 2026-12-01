@@ -1,0 +1,28 @@
+[
+  {
+    "id": "newest",
+    "name": "Newest without images",
+    "releaseDate": "2020-06-01",
+    "cardCount": { "total": 5 },
+    "cards": [
+      { "id": "newest-1" },
+      { "id": "newest-2" },
+      { "id": "newest-3" },
+      { "id": "newest-4" },
+      { "id": "newest-5" }
+    ]
+  },
+  {
+    "id": "ready",
+    "name": "Next with images",
+    "releaseDate": "2020-05-01",
+    "cardCount": { "total": 5 },
+    "cards": [
+      { "id": "ready-1", "image": "https://assets.tcgdex.net/en/ready/1" },
+      { "id": "ready-2", "image": "https://assets.tcgdex.net/en/ready/2" },
+      { "id": "ready-3", "image": "https://assets.tcgdex.net/en/ready/3" },
+      { "id": "ready-4", "image": "https://assets.tcgdex.net/en/ready/4" },
+      { "id": "ready-5" }
+    ]
+  }
+]

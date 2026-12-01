@@ -669,6 +669,7 @@ test("default browsing pages the newest released physical Set first and filters 
         json: [
           { id: "future", name: "Future" },
           { id: "A1", name: "Pocket" },
+          { id: "imageless", name: "Newer without images" },
           { id: "swsh2", name: "Rebel Clash" },
           { id: "base1", name: "Base Set" },
         ],
@@ -680,6 +681,12 @@ test("default browsing pages the newest released physical Set first and filters 
             ? "2999-01-01"
             : "2020-05-01",
           cardCount: { total: 2 },
+          cards: url.pathname.endsWith("imageless")
+            ? [{ id: "imageless-1" }, { id: "imageless-2" }]
+            : [
+                { image: "https://assets.tcgdex.net/en/swsh/swsh2/1" },
+                { image: "https://assets.tcgdex.net/en/swsh/swsh2/2" },
+              ],
         },
       });
   });
