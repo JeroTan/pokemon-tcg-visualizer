@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button";
 import { CreateProfileForm } from "@/features/profiles/create-profile-form";
 import { profileStore, type Profile } from "@/features/profiles/profile-store";
 import { AppShell, Wordmark } from "@/features/shell/app-shell";
-import { PlaceholderPage } from "@/features/shell/placeholder-page";
 import { DecksPage } from "@/features/decks/decks-page";
 import { DeckEditor } from "@/features/decks/deck-editor";
 import { StyleguidePage } from "@/features/styleguide/styleguide-page";
+import { HowToPage } from "@/features/how-to/how-to-page";
 
 // Inventory integration: independent of the Decks routes and storage schema.
 import { CatalogQueryProvider } from "@/features/catalog/catalog-cache";
@@ -154,10 +154,9 @@ function AppContent() {
                 element={<DeckEditor active={active} />}
               />
               {/* End deck management routes. */}
-              <Route
-                path="how-to"
-                element={<PlaceholderPage page="how-to" />}
-              />
+              {/* How to — Learning Cards (issue #9). */}
+              <Route path="how-to/:topicId?" element={<HowToPage />} />
+              {/* End How to routes. */}
               <Route path="styleguide" element={<StyleguidePage />} />
               <Route path="*" element={<Navigate to="/inventory" replace />} />
             </Route>
