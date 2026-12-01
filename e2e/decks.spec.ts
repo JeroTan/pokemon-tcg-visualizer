@@ -180,7 +180,14 @@ test("Create a deck as Expanded from the Create deck dialog", async ({
     .getByRole("textbox", { name: "Profile name (required)" })
     .fill("Ash");
   await page.getByRole("button", { name: "Create profile" }).click();
+  // Wait for the profile to be saved and the shell to render before navigating.
+  await expect(
+    page.getByRole("button", { name: /Active Profile: Ash/ }),
+  ).toBeVisible();
   await page.goto("./#/decks");
+  await expect(
+    page.getByRole("heading", { name: "No decks yet" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Create deck", exact: true }).click();
   const create = page.getByRole("dialog", { name: "Create deck" });
   await create.getByRole("textbox").fill("Expanded Box");
