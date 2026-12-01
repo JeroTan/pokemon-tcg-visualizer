@@ -1,3 +1,4 @@
+import { DeckCardDrag, DeckDropZone } from "./deck-card-drag";
 import type { Card } from "@/domain/card";
 import {
   inventoryStore,
@@ -94,6 +95,8 @@ function Editor({
     isDesktop,
     () => false,
   );
+  const dropQueue = useRef(Promise.resolve());
+  const pendingDrops = useRef(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const panelTrigger = useRef<HTMLButtonElement>(null);
   const [resultMessage, setResultMessage] = useState("");
@@ -226,6 +229,34 @@ function Editor({
     } finally {
       if (mounted.current) setBusy(false);
     }
+  }
+  function dropCard(card: Card) {
+    if (!deck) return;
+    const id = deck.id;
+    pendingDrops.current++;
+    setBusy(true);
+    setError("");
+    setSaved("");
+    // Each gesture gets one atomic increment. Do not discard a drop while a
+    // previous save is pending, or calculate increments from a stale render.
+    dropQueue.current = dropQueue.current.then(async () => {
+      try {
+        const updated = await store.addCard(id, card);
+        if (mounted.current) {
+          setDeck(updated);
+          const qty = updated.entries.find(
+            (entry) => entry.cardId === card.id,
+          )!.qty;
+          setSaved(`Added ${card.name}, now ${qty} in deck.`);
+        }
+      } catch {
+        if (mounted.current)
+          setError("The quantity could not be saved. Try again.");
+      } finally {
+        pendingDrops.current--;
+        if (mounted.current && pendingDrops.current === 0) setBusy(false);
+      }
+    });
   }
   function closePanel() {
     setPanelOpen(false);
@@ -411,7 +442,7 @@ function Editor({
     </aside>
   ) : null;
   const cardsPanel = deck ? (
-    <section className="panel space-y-6 bg-surface">
+    <DeckDropZone enabled={desktop && panelOpen}>
       <h2 id="deck-cards" ref={cardsHeading} tabIndex={-1}>
         Cards in this Deck
       </h2>
@@ -490,76 +521,104 @@ function Editor({
           </Button>
         </div>
       )}
-    </section>
+    </DeckDropZone>
   ) : null;
   return (
-    <div className="space-y-8">
-      <Button asChild>
-        <Link to="/decks">
-          <ArrowLeft size={20} aria-hidden="true" />
-          Back to Decks
-        </Link>
-      </Button>
-      <h1 id="page-title" tabIndex={-1}>
-        {deck?.name ?? (!loaded || error ? "Deck" : "Deck not found")}
-      </h1>
-      {deck && (
-        <Button
-          ref={panelTrigger}
-          aria-expanded={panelOpen}
-          onClick={() => setPanelOpen(true)}
-        >
-          Add cards
+    <DeckCardDrag onAdd={dropCard} onMessage={setResultMessage}>
+      <div className="space-y-8">
+        <Button asChild>
+          <Link to="/decks">
+            <ArrowLeft size={20} aria-hidden="true" />
+            Back to Decks
+          </Link>
         </Button>
-      )}
-      {(!panelOpen || desktop) && liveRegion}
-      {!loaded ? (
-        <p role="status" className="panel bg-bg-subtle">
-          Opening your Deck…
-        </p>
-      ) : !deck ? (
-        <section
-          className={`panel space-y-4 ${error ? "bg-danger-soft" : "bg-blue-100"}`}
-        >
-          {error ? (
-            <>
-              <WarningOctagon size={32} aria-hidden="true" />
-              <p role="alert">{error}</p>
-              <Button
-                onClick={() => {
-                  setError("");
-                  setLoaded(false);
-                  setAttempt((n) => n + 1);
-                }}
-              >
-                Try again
-              </Button>
-            </>
-          ) : (
-            <>
-              <Stack size={32} aria-hidden="true" />
-              <p>
-                This Deck is unavailable for the Active Profile. Choose a Deck
-                from your list.
-              </p>
-            </>
-          )}
-        </section>
-      ) : (
-        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
-          {desktop ? (
-            <>
-              {panelOpen ? (
-                <>
-                  <div className="min-w-0 space-y-8">
+        <h1 id="page-title" tabIndex={-1}>
+          {deck?.name ?? (!loaded || error ? "Deck" : "Deck not found")}
+        </h1>
+        {deck && (
+          <Button
+            ref={panelTrigger}
+            aria-expanded={panelOpen}
+            onClick={() => setPanelOpen(true)}
+          >
+            Add cards
+          </Button>
+        )}
+        {(!panelOpen || desktop) && liveRegion}
+        {!loaded ? (
+          <p role="status" className="panel bg-bg-subtle">
+            Opening your Deck…
+          </p>
+        ) : !deck ? (
+          <section
+            className={`panel space-y-4 ${error ? "bg-danger-soft" : "bg-blue-100"}`}
+          >
+            {error ? (
+              <>
+                <WarningOctagon size={32} aria-hidden="true" />
+                <p role="alert">{error}</p>
+                <Button
+                  onClick={() => {
+                    setError("");
+                    setLoaded(false);
+                    setAttempt((n) => n + 1);
+                  }}
+                >
+                  Try again
+                </Button>
+              </>
+            ) : (
+              <>
+                <Stack size={32} aria-hidden="true" />
+                <p>
+                  This Deck is unavailable for the Active Profile. Choose a Deck
+                  from your list.
+                </p>
+              </>
+            )}
+          </section>
+        ) : (
+          <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+            {desktop ? (
+              <>
+                {panelOpen ? (
+                  <>
+                    <div className="min-w-0 space-y-8">
+                      {cardsPanel}
+                      {summaryPanel}
+                    </div>
+                    <Suspense fallback={<p>Opening Add cards…</p>}>
+                      <AddCardsPanel
+                        deck={deck}
+                        inventory={inventory}
+                        desktop
+                        busy={busy}
+                        onClose={closePanel}
+                        onQuantity={(card, qty) =>
+                          void panelQuantity(card, qty)
+                        }
+                        onResultMessage={setResultMessage}
+                        liveRegion={liveRegion}
+                      />
+                    </Suspense>
+                  </>
+                ) : (
+                  <>
                     {cardsPanel}
                     {summaryPanel}
-                  </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                {summaryPanel}
+                {cardsPanel}
+                {panelOpen && (
                   <Suspense fallback={<p>Opening Add cards…</p>}>
                     <AddCardsPanel
                       deck={deck}
                       inventory={inventory}
-                      desktop
+                      desktop={false}
                       busy={busy}
                       onClose={closePanel}
                       onQuantity={(card, qty) => void panelQuantity(card, qty)}
@@ -567,36 +626,12 @@ function Editor({
                       liveRegion={liveRegion}
                     />
                   </Suspense>
-                </>
-              ) : (
-                <>
-                  {cardsPanel}
-                  {summaryPanel}
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              {summaryPanel}
-              {cardsPanel}
-              {panelOpen && (
-                <Suspense fallback={<p>Opening Add cards…</p>}>
-                  <AddCardsPanel
-                    deck={deck}
-                    inventory={inventory}
-                    desktop={false}
-                    busy={busy}
-                    onClose={closePanel}
-                    onQuantity={(card, qty) => void panelQuantity(card, qty)}
-                    onResultMessage={setResultMessage}
-                    liveRegion={liveRegion}
-                  />
-                </Suspense>
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </DeckCardDrag>
   );
 }

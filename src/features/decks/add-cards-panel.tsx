@@ -1,3 +1,4 @@
+import { CardDragHandle } from "./deck-card-drag";
 import {
   useEffect,
   useLayoutEffect,
@@ -83,6 +84,7 @@ export default function AddCardsPanel(props: AddCardsProps) {
 }
 
 function PanelContents({
+  desktop,
   deck,
   inventory,
   busy,
@@ -233,6 +235,7 @@ function PanelContents({
         <p>No cards match. Try other filters.</p>
       )}
       <ResultRows
+        draggable={desktop}
         key={JSON.stringify([filters, ownedOnly, legalOnly])}
         cards={visible}
         deck={deck}
@@ -264,6 +267,7 @@ function PanelContents({
 }
 
 function ResultRows({
+  draggable,
   cards,
   deck,
   quantities,
@@ -272,6 +276,7 @@ function ResultRows({
   hasNextPage,
   loadMore,
 }: {
+  draggable: boolean;
   cards: Card[];
   deck: Deck;
   quantities?: Record<string, number>;
@@ -336,6 +341,7 @@ function ResultRows({
             >
               <div className="space-y-3 rounded-panel border-2 bg-surface p-3">
                 <div className="flex items-start gap-3">
+                  {draggable && <CardDragHandle card={card} />}
                   <div className="w-12 shrink-0">
                     <CardImage card={card} compact />
                   </div>

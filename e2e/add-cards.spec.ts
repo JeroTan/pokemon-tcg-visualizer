@@ -127,7 +127,9 @@ test("builds a Deck entirely in the panel, including five copies and reprint leg
       );
     }),
   ).toBe(true);
-  const refresh = page.getByRole("complementary", { name: "Deck summary" }).getByRole("link", { name: "Banned list" });
+  const refresh = page
+    .getByRole("complementary", { name: "Deck summary" })
+    .getByRole("link", { name: "Banned list" });
   await refresh.focus();
   await page.keyboard.press("Tab");
   await expect(
@@ -136,7 +138,9 @@ test("builds a Deck entirely in the panel, including five copies and reprint leg
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
   // The Profile switcher label decision is pending with the owner; audit the Deck editor scope.
-  expect((await new AxeBuilder({ page }).include("#content").analyze()).violations).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).include("#content").analyze()).violations,
+  ).toEqual([]);
   await page.screenshot({
     path: testInfo.outputPath("panel-desktop.png"),
     fullPage: true,
@@ -206,4 +210,118 @@ test("375px sheet focuses search, supports keyboard + and offline Inventory snap
   ).toBeFocused();
   await expect(page.getByText("1/60", { exact: false })).toBeVisible();
   await context.setOffline(false);
+});
+
+test("pointer drops add exactly one copy, rapid double drops add two, and keyboard + adds the same copy", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await setup(page);
+  await page.getByRole("button", { name: "Add cards", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Add cards" });
+  await panel.getByRole("searchbox").fill("Boss");
+  await expect(panel.getByText("2 Cards", { exact: true })).toBeVisible();
+  const row = panel.getByRole("listitem", {
+    name: "Boss's Orders, swsh2 154",
+    exact: true,
+  });
+  const target = page.getByRole("region", {
+    name: "Cards in this Deck",
+    exact: true,
+  });
+  const handle = row.getByTitle("Drag Boss's Orders to this Deck");
+  async function drag(check = false) {
+    const source = (await handle.boundingBox())!;
+    const drop = (await target.boundingBox())!;
+    await page.mouse.move(
+      source.x + source.width / 2,
+      source.y + source.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(source.x - 12, source.y + source.height / 2);
+    await page.mouse.move(drop.x + drop.width / 2, drop.y + 50, { steps: 8 });
+    if (check) {
+      await expect(target).toHaveAttribute("data-drop-active", "true");
+      expect(
+        await page
+          .locator("[data-drag-preview]")
+          .evaluate((node) => node.getAnimations().length),
+      ).toBe(0);
+      await page.screenshot({
+        path: testInfo.outputPath("drag-hover-reduced-motion.png"),
+      });
+    }
+    await page.mouse.up();
+  }
+  await drag(true);
+  await expect(row).toContainText("In deck: 1");
+  await expect(
+    page.getByRole("status", { name: "Deck check updates" }),
+  ).toContainText("now 1 in deck");
+  // No persistence/quantity wait between the two complete pointer gestures.
+  await drag();
+  await drag();
+  await expect(row).toContainText("In deck: 3");
+  const plus = row.getByRole("button", { name: /Increase quantity/ });
+  await expect(plus).toBeEnabled();
+  await plus.focus();
+  await page.keyboard.press("Enter");
+  await expect(row).toContainText("In deck: 4");
+  await expect(page.getByText("4/60", { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole("status", { name: "Deck check updates" }),
+  ).toContainText("now 4 in deck");
+  expect(
+    (await new AxeBuilder({ page }).include("#content").analyze()).violations,
+  ).toEqual([]);
+  await page.reload();
+  await expect(page.getByText("4/60", { exact: false })).toBeVisible();
+});
+
+test("touch gestures on a desktop result handle scroll without starting a drag", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setup(page);
+  await page.getByRole("button", { name: "Add cards", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Add cards" });
+  await panel.getByRole("searchbox").fill("Boss");
+  await expect(panel.getByText("2 Cards", { exact: true })).toBeVisible();
+  const row = panel.getByRole("listitem", {
+    name: "Boss's Orders, swsh2 154",
+    exact: true,
+  });
+  const handle = row.getByTitle("Drag Boss's Orders to this Deck");
+  const box = (await handle.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x, y: y - 100 }],
+  });
+  await expect(page.locator("[data-drag-preview]")).toHaveCount(0);
+  await expect(page.locator('[data-drop-active="true"]')).toHaveCount(0);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(row).toContainText("In deck: 0");
+  await expect
+    .poll(() =>
+      row.evaluate((node) => node.parentElement!.parentElement!.scrollTop),
+    )
+    .toBeGreaterThan(0);
+  expect(
+    await handle.evaluate((node) => getComputedStyle(node).touchAction),
+  ).toBe("auto");
+  await row.getByRole("button", { name: /Increase quantity/ }).click();
+  await expect(row).toContainText("In deck: 1");
+  await cdp.detach();
 });
