@@ -91,11 +91,70 @@ A browser app with no sign-up. A person creates a local Profile, browses the ful
 ## Out of Scope
 
 - Accounts, cloud sync, or sharing Decks between devices.
-- Recording which Cards a person physically owns (Inventory browses the Catalog only).
+- ~~Recording which Cards a person physically owns~~: moved into scope by the 2026-12-01 addendum below.
 - Card prices, trading, or marketplace links.
 - Formats other than Standard and Expanded (e.g. GLC, Legacy).
 - Importing and exporting Deck lists (candidate for later).
 - Gameplay simulation.
+
+## Addendum (2026-12-01): Inventory ownership, All Cards and Wishlist Decks
+
+Owner decisions: each Profile records an **Owned Quantity** per Card (printing). **Inventory** becomes the Profile's owned Cards. The existing Catalog browser becomes **All Cards**, where Cards not in the Inventory are greyed out. Clicking a Card opens a full **Card page** with breadcrumbs, where a view-mode toggle shows a not-owned Card in true colour. Decks may include Cards the Profile doesn't own; such a Deck is a **Wishlist** and shows its **Missing Copies**. This replaces the earlier out-of-scope line "Recording which Cards a person physically owns".
+
+### Problem Statement
+
+A player wants to see at a glance which Cards they already have and which they still need, both in the whole Catalog and inside each Deck they plan. Without ownership, every Card looks the same and a Deck can't tell them what to collect.
+
+### Solution
+
+Each Profile keeps an Inventory: for every printing it owns, how many copies. All Cards shows the whole Catalog page by page; owned printings are in full colour with their count and the rest are greyed out. Opening a Card goes to a Card page with breadcrumbs (All Cards › Set › Card), where the player sets "I own N", adds the Card to a Deck, and can switch a not-owned Card to full colour to see it properly. The Inventory screen lists only owned Cards. Decks can still include anything, but any Deck needing more copies than the Profile owns is marked Wishlist with its Missing Copies, so it doubles as a shopping list.
+
+### User Stories
+
+45. As a player, I want an All Cards section in the sidebar, so that I can browse the whole Catalog separately from my own Cards.
+46. As a player, I want All Cards to page through the Catalog the way the Catalog supports, so that browsing a very large Catalog stays fast.
+47. As a player, I want Cards I don't own greyed out in All Cards, so that I can see at a glance what's missing from my Inventory.
+48. As a player, I want owned Cards in full colour with how many I own, so that I can see my collection inside the Catalog.
+49. As a player, I want the owned or not-owned state shown as text as well as colour, so that it's clear without relying on colour.
+50. As a player, I want clicking a Card to open its own Card page, so that I can see it in detail and share or bookmark it.
+51. As a player, I want breadcrumbs on the Card page (All Cards › Set › Card), so that I know where I am and can jump back to the set or All Cards.
+52. As a player, I want a view mode on a not-owned Card's page that shows it in true colour, so that I can appreciate the art before I own it.
+53. As a player, I want switching view mode to leave my Inventory unchanged, so that looking at a Card never marks it as owned.
+54. As a player, I want to set how many copies of a printing I own on its Card page, so that my Inventory matches my real collection.
+55. As a player, I want setting the Owned Quantity to 0 to remove the Card from my Inventory, so that I can correct mistakes.
+56. As a player, I want my Inventory saved per Profile, so that people sharing the app keep separate collections.
+57. As a player, I want the Inventory section to list only the Cards I own with their counts, so that I can review my collection.
+58. As a player, I want to search and filter my Inventory like All Cards, so that I can find Cards in a large collection.
+59. As a player, I want Inventory totals (Cards and printings), so that I know how big my collection is.
+60. As a player, I want a helpful empty Inventory that points me to All Cards, so that I know how to start.
+61. As a player, I want to add Cards I don't own to a Deck, so that I can plan Decks before collecting them.
+62. As a player, I want each Deck row to show how many I own of how many the Deck uses, so that I know what to collect.
+63. As a player, I want a Deck that needs Cards I don't own marked Wishlist with its Missing Copies count, so that I can tell playable Decks from planned ones.
+64. As a player, I want Wishlist shown separately from Draft, so that missing Cards are never confused with rule Violations.
+65. As a player, I want a list of Cards to collect for a Wishlist Deck, so that I can use it as a shopping list.
+66. As a player, I want ownership changes to update Decks' Wishlist status immediately, so that the app always reflects my collection.
+
+### Implementation Decisions
+
+- **Inventory store** (a new deep module, the only access to ownership): `getOwned(profileId, cardId)`, `setOwned(profileId, card, qty)` (0 deletes), `listOwned(profileId, filters)` and `ownedMap(profileId, cardIds)` (bulk lookup for a grid page). It stores a Card snapshot (same shape as the Deck entry snapshot) so Inventory can list and filter offline.
+- **Storage:** the shared database moves to **version 3**, adding an `inventory` table keyed by Profile and Card id (compound key), indexed by `profileId`. The migration test keeps v2 Profiles, settings and Decks intact.
+- **One Card type:** the Catalog client's Card shape and the Deck and Inventory snapshots share a single domain type with one mapping from TCGdex. Card Category uses one spelling everywhere.
+- **Routes:** `#/inventory` (owned Cards), `#/cards` (All Cards, filters in the URL), and `#/cards/card/:id` (Card page). The Card page replaces the detail dialog. Old Inventory catalog URLs redirect to All Cards.
+- **All Cards ownership overlay:** each loaded page asks the Inventory store for the owned quantities of just those Card ids (one bulk lookup per page), so it never scans the whole Inventory per tile.
+- **Pagination:** keep the server-side paging already in place (TCGdex exposes page and page size but no total), shown as continuous loading with the "N+ Cards" count.
+- **Wishlist:** derived, not stored: Missing Copies per entry = max(0, deck qty − owned qty). Deck tiles and the editor recompute from the Inventory store, and it's never a Violation.
+- **View mode:** local page state on the Card page, not persisted.
+
+### Testing Decisions
+
+- Inventory store tests against fake-indexeddb (set, update, zero-removes, Profile isolation, bulk lookup) and a v2→v3 migration test.
+- Pure tests for the Missing Copies / Wishlist derivation (table-driven: owned more, equal, fewer, none, Basic Energy).
+- Component tests for the owned stepper, view-mode toggle and breadcrumbs (including keyboard use and `aria-current`).
+- Playwright: All Cards shows a greyed Card → open its Card page → toggle view mode → set "I own 2" → back in All Cards it's in colour with "OWNED · 2" → it appears in Inventory; a Deck using 4 copies shows "WISHLIST · 2 missing".
+
+### Out of Scope (addendum)
+
+Importing a collection from other apps or files, card condition and grading, trades, prices and tracking separate physical binders.
 
 ## Build order (slices)
 
@@ -103,15 +162,20 @@ Visual design for every slice: [DESIGN.md](../DESIGN.md).
 
 | Ticket | Title | Blocked by | Brief | Suggested worker |
 | --- | --- | --- | --- | --- |
-| #2 | App shell, design foundation and Profiles | none | [slice-1](briefs/slice-1-app-shell-profiles.md) | Codex (in progress) |
-| #3 | Inventory: browse, search, filter, Card detail | #2 | [slice-2](briefs/slice-2-inventory.md) | Codex |
-| #4 | Manage Decks for the Active Profile | #2 | [slice-3](briefs/slice-3-decks.md) §1–4, 6 | Codex (can run parallel to #3) |
+| #2 | App shell, design foundation and Profiles | none | [slice-1](briefs/slice-1-app-shell-profiles.md) | Codex: done, merged |
+| #3 | Catalog browsing (becomes All Cards in #12), search, filter, Card detail | #2 | [slice-2](briefs/slice-2-inventory.md) | Codex: done, merged |
+| #4 | Manage Decks for the Active Profile | #2 | [slice-3](briefs/slice-3-decks.md) §1–4, 6 | Codex: done, merged |
 | #5 | Add Cards to a Deck and edit quantities | #3, #4 | [slice-3](briefs/slice-3-decks.md) §5 | Codex |
 | #6 | Verify and document the deck rules | none | lead research | Lead |
 | #7 | Construction Rules + Draft status | #5, #6 | [slice-4](briefs/slice-4-validation.md) | Codex, then Gemini review recommended |
 | #8 | Format Legality (Standard + Expanded) | #7 | [slice-4](briefs/slice-4-validation.md) §3, 6 | Codex |
 | #9 | How to: Learning Cards | #2, #6 | [slice-5](briefs/slice-5-how-to.md) | OpenCode |
-| #10 | Polish, a11y, performance, Pages ship check | #3–#9 | [slice-6](briefs/slice-6-polish.md) | OpenCode / Codex per finding |
+| #11 | *Spec addendum:* Inventory ownership, All Cards, Wishlist | — | addendum above | — |
+| #12 | All Cards section + Card page with breadcrumbs | #3, #5 | issue #12 | Codex |
+| #13 | Owned Quantity + greyed not-owned Cards + view mode | #12, #4 | issue #13 | Codex |
+| #14 | Inventory screen (owned Cards) | #13 | issue #14 | Codex or OpenCode |
+| #15 | Wishlist Decks and Missing Copies | #13, #5 | issue #15 | Codex |
+| #10 | Polish, a11y, performance, Pages ship check | #3–#9, #12–#15 | [slice-6](briefs/slice-6-polish.md) | OpenCode / Codex per finding |
 
 ## Further Notes
 

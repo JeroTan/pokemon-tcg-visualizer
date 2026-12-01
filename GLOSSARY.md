@@ -27,8 +27,16 @@ The full set of **Cards** available to browse, sourced from TCGdex.
 _Avoid_: Database, card list, collection
 
 **Inventory**:
-The screen that browses the **Catalog**. It does not record which Cards a person owns.
-_Avoid_: Collection, binder
+The **Cards** a **Profile** owns, with the **Owned Quantity** of each. Also the screen that lists them.
+_Avoid_: Collection, binder, owned list
+
+**Owned Quantity**:
+How many copies of one **Card** (a specific printing) a **Profile** owns. Zero means the Card is not in the **Inventory**.
+_Avoid_: Stock, count owned
+
+**All Cards**:
+The screen that browses the whole **Catalog**. Cards outside the **Active Profile**'s **Inventory** appear greyed out.
+_Avoid_: Catalog screen, browser, database
 
 **Card Category**:
 The top-level kind of a **Card**: Pokémon, Trainer or Energy.
@@ -85,6 +93,14 @@ _Avoid_: Error, warning, issue
 **Draft**:
 A saved **Deck** that has at least one **Violation**.
 _Avoid_: Invalid deck, incomplete deck
+
+**Missing Copies**:
+For one **Card** in a **Deck**, how many more copies the Deck uses than the **Profile**'s **Owned Quantity**.
+_Avoid_: Shortfall, needed cards
+
+**Wishlist**:
+A **Deck** with **Missing Copies** of at least one **Card**. It's independent of **Draft**: a Deck can be both, either or neither.
+_Avoid_: Incomplete deck, unowned deck, to-buy list
 
 **Learning Card**:
 A short explainer in the How to section covering one game concept.

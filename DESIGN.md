@@ -129,15 +129,16 @@ Transforms never change layout bounds. `cursor: pointer` goes on every clickable
 │ [≡] POKÉ·TCG VISUALIZER         (search)       [● Ash   ▾]   │  ← Nav bar: surface, 3px bottom border, sticky
 ├──────────────┬───────────────────────────────────────────────┤
 │  INVENTORY ◀ │  PAGE TITLE (Archivo Black)        [sticker]  │
-│  DECKS       │  ┌──────────── panel ─────────────┐ ┌───────┐ │
-│  HOW TO      │  │                                │ │ side  │ │
+│  ALL CARDS   │  ┌──────────── panel ─────────────┐ ┌───────┐ │
+│  DECKS       │  │                                │ │ side  │ │
+│  HOW TO      │  │                                │ │       │ │
 │              │  └────────────────────────────────┘ └───────┘ │
 │  (blue-100)  │  [tile][tile][tile][tile]  ← feature strip    │
 └──────────────┴───────────────────────────────────────────────┘
 ```
 
 - **Nav bar:** 64px tall and sticky. The wordmark is on the left (Archivo Black, ~22px, with a small Poké-style circle mark built from our own SVG). The Profile control is **always top-right**. On mobile a menu button on the left opens the sidebar as a drawer.
-- **Sidebar:** 240px wide on `--blue-100` with a 3px right border. Items are full-width pills on `--surface` with a Phosphor icon + uppercase label; the active item gets a `--blue-600` fill, white text, a shadow and `aria-current="page"`. Order: Inventory (`Cards`), Decks (`Stack`), How to (`BookOpenText`). Below `lg` it becomes a left drawer with a scrim, `Esc` to close and focus returned to the menu button.
+- **Sidebar:** 240px wide on `--blue-100` with a 3px right border. Items are full-width pills on `--surface` with a Phosphor icon + uppercase label; the active item gets a `--blue-600` fill, white text, a shadow and `aria-current="page"`. Order: Inventory (`Archive`, the Profile's owned Cards), All Cards (`Cards`, the whole Catalog), Decks (`Stack`), How to (`BookOpenText`). Below `lg` it becomes a left drawer with a scrim, `Esc` to close and focus returned to the menu button.
 - **Main:** a skip link ("Skip to content") is the first focusable element. On route change, focus moves to the page `<h1>`.
 
 ## 5. Components
@@ -177,16 +178,25 @@ Each component lists its anatomy, the tokens it uses and any rules specific to i
 - **Empty state:** a panel with a sticker, a one-line heading, one sentence and one action (e.g., "No decks yet" → "Create deck").
 - **Error state:** a `--danger-soft` panel with a `WarningOctagon` icon, the cause in plain words and a "Try again" button.
 
-### Catalog (Inventory)
-- **Card tile:** the official card image (aspect ratio 63:88, `--radius-sm`) inside a 3px-bordered surface frame with `--shadow-md`. Below the image: the Card Name (700, up to 2 lines), set code + number (muted, tabular) and a row of Type chips. Hover lifts it; on focus it gets the focus ring. Activating it opens Card detail. An `Add` icon button (top-right) appears whenever there's a deck to add to. Images are lazy-loaded with explicit width and height and use the alt text "{Card Name}, {set} {number}".
+### All Cards, Card page and Inventory
+- **Card tile:** the official card image (aspect ratio 63:88, `--radius-sm`) inside a 3px-bordered surface frame with `--shadow-md`. Below the image: the Card Name (700, up to 2 lines), set code + number (muted, tabular) and a row of Type chips. Hover lifts it; on focus it gets the focus ring. Activating it opens the **Card page**. An `Add` icon button (top-right) appears whenever there's a deck to add to. **Ownership state** (All Cards only): an owned tile shows its art in full colour plus an `OWNED · N` chip (`--blue-200`, `Archive` icon); a not-owned tile shows its art **greyed out** (see §7) plus a `NOT OWNED` chip (`--bg-subtle`, `Circle` icon), so the state never depends on colour alone. Images are lazy-loaded with explicit width and height and use the alt text "{Card Name}, {set} {number}".
 - **Card grid:** responsive columns (2 → 3 → 4 → 6) with a 16px gap, virtualized for large lists, and keeps its scroll position on Back.
 - **Filter bar:** the search field + Category toggle pills (Pokémon / Trainer / Energy) + Type chips + Set select + a result count ("1,248 cards", `aria-live`). It's sticky under the nav on desktop and collapses into a "Filters" drawer on mobile.
-- **Card detail:** a dialog on desktop and a full page on mobile. The large image is on the left; on the right are the name (H2), category / stage / Type chips, then a `dl` of set, number, rarity, Regulation Mark and Format Legality badges, then "Add to deck" (choosing a deck with a select plus a quantity stepper).
+- **Breadcrumbs:** `nav aria-label="Breadcrumb"` holding an `ol`. Items are uppercase label-style links separated by `CaretRight` (`aria-hidden`); the last item is plain text with `aria-current="page"`. The Card page trail is **All Cards › {Set name} › {Card Name}**, where the set crumb opens All Cards filtered to that set. Long names truncate with an ellipsis and the full text in `title`. On mobile only the parent crumb is shown, as a "‹ {Set name}" back link.
+- **Card page** (replaces the Card detail dialog): a full page reached from All Cards or Inventory, deep-linkable, with breadcrumbs above the H1 (Card Name).
+  - Desktop, two columns: the large image on the left (greyed out when not owned) and, on the right, the category / stage / Type chips, a `dl` of set, number, rarity, Regulation Mark and Format Legality badges, then two panels.
+  - **In your Inventory** panel (`--blue-100`): an "I own" quantity stepper (0–99; 0 removes the Card from the Inventory), saved immediately with a polite live announcement.
+  - **Add to deck** panel: a deck select plus a quantity stepper.
+  - **View mode** toggle (shown only when the Card is not owned): a toggle pill labelled "Show in colour" (`aria-pressed`, `Eye` / `EyeSlash` icon) that removes the grey treatment for this page only. It resets on leaving the page, and it never changes the Owned Quantity.
+  - Mobile: a single column with the image first.
+- **Inventory page:** the same grid, filter bar and tiles as All Cards, limited to owned Cards. Every tile is in colour with an `OWNED · N` chip. The header shows totals ("312 Cards · 148 printings"). Empty state: "Your Inventory is empty" → "Browse All Cards".
 
 ### Decks
 - **Deck tile (list):** a panel showing the name (H3), a Format badge, a status badge, the total `n/60` (tabular) and a mini breakdown of Pokémon / Trainer / Energy counts. The whole tile is the link; Rename and Delete are in an overflow (`DotsThreeVertical`) menu.
 - **Deck editor:** two columns on desktop. The **left** side is the deck list grouped by Card Category, each row showing a small image, name, set # and a stepper. The **right** side is a sticky summary panel: the `n/60` count as a large number, the category feature tiles, the Format select and the Violation list. On mobile the summary is a collapsible top panel.
 - **Status badge:** a pill. `VALID` uses `--success` + a `CheckCircle` icon. `DRAFT` uses `--accent` + a `PencilSimple` icon and shows its Violation count ("DRAFT · 3"). Never colour alone.
+- **Wishlist badge:** shown next to the status badge when the Deck has Missing Copies: a `--blue-200` pill with a `Heart` icon, "WISHLIST · 7 missing". It's independent of VALID/DRAFT.
+- **Ownership in the Deck editor:** each row shows "Own 2 / 4" (tabular). Missing Copies show as a `--danger-soft` chip, "2 missing". The summary panel lists the total Missing Copies and links to a "Cards to collect" list. Missing Copies are information, never a Violation.
 - **Format badge:** a pill with a 2px border, `STANDARD` or `EXPANDED`.
 - **Violation list:** grouped under "Construction" and "Format legality" (H3 each). Each item has a `WarningCircle` icon, a plain sentence ("You have 5 copies of Boss's Orders. The limit is 4.") and a link that jumps to the card row it's about. The list sits in a `role="status"` region announced when it changes. Below it, a "Rules source: … · effective {date}" line is shown in `--ink-muted`.
 
@@ -207,7 +217,7 @@ Each component lists its anatomy, the tokens it uses and any rules specific to i
 ## 7. Iconography and imagery
 
 - **Icons:** Phosphor (`@phosphor-icons/react`), **Bold** weight, sizes 20 (inline), 24 (buttons) and 32 (feature tiles). Use one weight everywhere.
-- **Card images:** use TCGdex image URLs (`/high.webp` for detail, `/low.webp` for the grid) and keep their art untouched: no filters or overlays on the artwork. If an image is missing, show a `--bg-subtle` placeholder with the Card Name and a `Cards` icon.
+- **Card images:** use TCGdex image URLs (`/high.webp` for detail, `/low.webp` for the grid) and keep their art untouched: no overlays on the artwork and no filters, with one exception. **Not-owned Cards** in All Cards and on the Card page are greyed out with `filter: grayscale(1); opacity: .6` on the image only (never the tile frame or text), and the Card page view-mode toggle removes it. If an image is missing, show a `--bg-subtle` placeholder with the Card Name and a `Cards` icon.
 - **Stickers and marks:** use our own simple SVG shapes in `src/assets/stickers/`. No characters or illustrations copied from the reference, and no official Pokémon logos.
 
 ## 8. Theme scope
