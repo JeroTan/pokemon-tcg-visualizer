@@ -63,6 +63,7 @@ export function DeckChecks({
   incompleteNames = [],
   pending = false,
   incomplete = false,
+  cardNames = {},
 }: {
   violations: readonly Violation[];
   announce?: boolean;
@@ -71,7 +72,18 @@ export function DeckChecks({
   incompleteNames?: string[];
   pending?: boolean;
   incomplete?: boolean;
+  /** Optional card-id → display name (e.g. "Boss's Orders, Paldea Evolved 172"); falls back to the raw id. */
+  cardNames?: Record<string, string>;
 }) {
+  // Count jump-link names so duplicates can be made unique per Violation.
+  const jumpNameCounts = new Map<string, number>();
+  for (const violation of violations) {
+    if (["C1", "C2"].includes(violation.code)) continue;
+    for (const id of violation.cardIds) {
+      const name = cardNames[id] ?? id;
+      jumpNameCounts.set(name, (jumpNameCounts.get(name) ?? 0) + 1);
+    }
+  }
   return (
     <section className="space-y-3 border-t pt-4">
       <h2 className="text-h3">Deck checks</h2>
@@ -91,9 +103,9 @@ export function DeckChecks({
               </h3>
               {group.length ? (
                 <ul role="list" className="space-y-4">
-                  {group.map((violation) => (
+                  {group.map((violation, violationIndex) => (
                     <li
-                      key={`${violation.code}:${violation.cardIds.join(",")}`}
+                      key={`${violation.kind}:${violation.code}:${violation.cardIds.join(",")}:${violationIndex}`}
                       className="space-y-2"
                     >
                       <p className="flex items-start gap-2">
@@ -110,21 +122,30 @@ export function DeckChecks({
                       <div className="flex flex-wrap gap-2">
                         {violation.cardIds.length &&
                         !["C1", "C2"].includes(violation.code) ? (
-                          violation.cardIds.map((id) => (
-                            <a
-                              key={id}
-                              href={`#${cardRowId(id)}`}
-                              onClick={(event) => jumpTo(event, cardRowId(id))}
-                              className="break-all py-1 font-bold underline"
-                            >
-                              Go to {id}
-                            </a>
-                          ))
+                          violation.cardIds.map((id) => {
+                            const name = cardNames[id] ?? id;
+                            return (
+                              <a
+                                key={id}
+                                href={`#${cardRowId(id)}`}
+                                onClick={(event) => jumpTo(event, cardRowId(id))}
+                                className="inline-flex min-h-11 items-center break-words font-bold underline"
+                              >
+                                Go to {name}
+                                {(jumpNameCounts.get(name) ?? 0) > 1 && (
+                                  <span className="sr-only">
+                                    {" "}
+                                    ({violation.message})
+                                  </span>
+                                )}
+                              </a>
+                            );
+                          })
                         ) : (
                           <a
                             href="#deck-cards"
                             onClick={(event) => jumpTo(event, "deck-cards")}
-                            className="py-1 font-bold underline"
+                            className="inline-flex min-h-11 items-center font-bold underline"
                           >
                             Go to Cards in this Deck
                           </a>

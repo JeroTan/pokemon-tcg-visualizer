@@ -341,6 +341,12 @@ function Editor({
           incompleteNames={legality.incompleteNames}
           pending={legality.pending}
           incomplete={legality.error}
+          cardNames={Object.fromEntries(
+            deck.entries.map((entry) => [
+              entry.cardId,
+              `${entry.snapshot.name}, ${entry.snapshot.setName} ${entry.snapshot.number}`,
+            ]),
+          )}
         />
       </div>
       {error && (
@@ -378,7 +384,7 @@ function Editor({
                     <div className="w-16 shrink-0">
                       <CardImage card={snapshot} compact />
                     </div>
-                    <div className="min-w-0 flex-1 basis-32">
+                    <div className="min-w-0 flex-1 basis-[128px]">
                       <p className="break-words font-bold">
                         {snapshot.name}
                         {snapshot.subtitle ? ` · ${snapshot.subtitle}` : ""}

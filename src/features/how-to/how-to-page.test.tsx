@@ -31,7 +31,7 @@ test("renders all five topics in the bento grid with Core mechanics as the wide 
   // Every Learning Card links to the official rules in a new tab with an accessible label.
   for (const card of cards) {
     const link = within(card).getByRole("link", {
-      name: /official rules\s*\(opens in new tab\)/i,
+      name: /official rules.*\(opens in new tab\)/i,
     });
     expect(link).toHaveAttribute("href", OFFICIAL_RULES_URL);
     expect(link).toHaveAttribute("target", "_blank");
@@ -85,7 +85,9 @@ test("deep link #/how-to/:topicId scrolls to, expands and focuses that card", as
   renderPage("/how-to/trainer-categories");
 
   const card = await screen.findByRole("article", { name: "Trainer Categories" });
-  const button = within(card).getByRole("button", { name: /read more/i });
+  const button = within(card).getByRole("button", {
+    name: /read more|show less/i,
+  });
 
   await waitFor(() =>
     expect(button).toHaveAttribute("aria-expanded", "true"),

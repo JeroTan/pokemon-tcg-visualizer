@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/input";
 
 export function QuantityStepper({
   label,
@@ -72,7 +73,7 @@ export function QuantityStepper({
           disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="min-h-11 w-16 min-w-0 rounded-field bg-surface text-center font-bold tabular-nums"
+          className="min-h-11 w-16 min-w-0 rounded-field bg-surface text-center font-bold tabular-nums aria-[invalid=true]:border aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft"
           onChange={(event) => {
             setDraft(event.target.value);
             setError("");
@@ -105,11 +106,7 @@ export function QuantityStepper({
           <Plus size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-danger">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
       {announce && (
         <p role="status" aria-live="polite" className="sr-only">
           {label}: {value} {value === 1 ? "copy" : "copies"}.

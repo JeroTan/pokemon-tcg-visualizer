@@ -97,11 +97,11 @@ export function ProfileSwitcher({
           <Button
             ref={trigger}
             aria-label={`Active Profile: ${active.name}. Switch profile`}
-            className="h-11 min-w-0 max-w-[min(240px,44vw)] gap-2 px-3 py-0"
+            className="h-11 min-w-0 max-w-[min(240px,38vw)] gap-2 px-3 py-0"
             aria-haspopup="dialog"
           >
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-ink bg-accent"
+              className="flex h-[2em] w-[2em] min-h-8 min-w-8 shrink-0 items-center justify-center rounded-pill border border-ink bg-accent leading-none"
               aria-hidden="true"
             >
               {[...active.name][0].toUpperCase()}

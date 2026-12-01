@@ -1,6 +1,6 @@
 export function Wordmark() {
   return (
-    <span className="wordmark">
+    <span className="wordmark min-w-0">
       <svg
         width="28"
         height="28"
@@ -26,7 +26,7 @@ export function Wordmark() {
           strokeWidth="3"
         />
       </svg>
-      <span>
+      <span className="min-w-0 truncate">
         POKÉ·TCG<span className="wordmark-subtitle"> VISUALIZER</span>
       </span>
     </span>

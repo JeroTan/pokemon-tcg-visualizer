@@ -29,6 +29,7 @@ const sections = [
   { path: "/how-to", name: "How to", icon: BookOpenText },
 ];
 
+
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Main">
@@ -45,7 +46,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
                 )
               }
             >
-              <Icon size={24} aria-hidden="true" />
+              <Icon size={24} className="shrink-0" aria-hidden="true" />
               {name}
             </NavLink>
           </li>
@@ -65,8 +66,12 @@ export function AppShell({
   const location = useLocation();
   const [drawer, setDrawer] = useState(false);
   const navigating = useRef(false);
+  const previousPathname = useRef(location.pathname);
 
   useEffect(() => {
+    // Move focus to the page title on route changes only, never on initial load.
+    if (previousPathname.current === location.pathname) return;
+    previousPathname.current = location.pathname;
     if (drawer) return;
     const focusTitle = () => {
       const title = document.getElementById("page-title");
@@ -106,7 +111,7 @@ export function AppShell({
         Skip to content
       </a>
       <header className="sticky top-0 z-nav flex h-[var(--nav-height)] items-center justify-between gap-3 border-b border-ink bg-surface px-4 lg:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <Dialog open={drawer} onOpenChange={setDrawer}>
             <DialogTrigger asChild>
               <IconButton
@@ -119,6 +124,7 @@ export function AppShell({
             </DialogTrigger>
             <DialogContent
               drawer
+              closeLabel="Close navigation"
               onCloseAutoFocus={(event) => {
                 if (navigating.current) {
                   event.preventDefault();
@@ -141,7 +147,11 @@ export function AppShell({
               />
             </DialogContent>
           </Dialog>
-          <Link to="/inventory" aria-label="Poké TCG Visualizer home">
+          <Link
+            to="/inventory"
+            aria-label="Poké TCG Visualizer home"
+            className="inline-flex min-h-11 min-w-0 items-center"
+          >
             <Wordmark />
           </Link>
         </div>

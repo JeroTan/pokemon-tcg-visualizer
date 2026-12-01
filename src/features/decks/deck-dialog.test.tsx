@@ -40,8 +40,7 @@ test("create dialog labels and validates names, selects Format, saves and return
   expect(await screen.findByRole("alert")).toHaveTextContent("60 characters");
   await user.clear(input);
   await user.type(input, "  Lugia Box  ");
-  await user.click(screen.getByRole("combobox", { name: "Format" }));
-  await user.click(screen.getByRole("option", { name: "Expanded" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "expanded");
   await user.click(screen.getByRole("button", { name: "Create deck" }));
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

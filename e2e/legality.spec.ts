@@ -132,8 +132,7 @@ test("Standard accepts an old Boss's Orders via reprint, flags a G-only Card, an
       animations: "disabled",
     });
   }
-  await page.getByRole("combobox", { name: /^Format/ }).click();
-  await page.getByRole("option", { name: "Expanded" }).click();
+  await page.getByRole("combobox", { name: /^Format/ }).selectOption("expanded");
   await expect(legality).toContainText("No Format legality violations.");
   await expect(announcements).toContainText("No Format legality violations.");
   await expect(page.getByText("VALID", { exact: true })).toBeVisible();

@@ -92,15 +92,13 @@ test("Deck checks accept old Boss's Orders, reject a G-only Card, re-check a For
   );
   expect(status).not.toHaveTextContent("L1/L2: Boss's Orders");
   expect(
-    within(status).getByRole("link", { name: "Go to sv01-081" }),
+    within(status).getByRole("link", { name: "Go to Miraidon ex, Scarlet & Violet 081" }),
   ).toBeVisible();
-  await user.click(screen.getByRole("combobox", { name: /^Format/ }));
-  await user.click(screen.getByRole("option", { name: "Expanded" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Format/ }), "expanded");
   await waitFor(() =>
     expect(status).toHaveTextContent("No Format legality violations."),
   );
-  await user.click(screen.getByRole("combobox", { name: /^Format/ }));
-  await user.click(screen.getByRole("option", { name: "Standard" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Format/ }), "standard");
   await waitFor(() =>
     expect(status).toHaveTextContent(`L1/L2: ${rotated.name}`),
   );

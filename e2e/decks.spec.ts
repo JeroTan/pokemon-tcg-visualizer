@@ -43,11 +43,7 @@ test("Decks persist, rename, change Format, delete with Undo and stay scoped to 
     page.getByRole("heading", { name: "Lugia Expanded", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("0/60", { exact: false })).toBeVisible();
-  await page.getByRole("combobox", { name: /^Format/ }).click();
-  await page
-    .getByRole("combobox", { name: "Search formats" })
-    .press("ArrowDown");
-  await page.getByRole("combobox", { name: "Search formats" }).press("Enter");
+  await page.getByRole("combobox", { name: /^Format/ }).selectOption("expanded");
   await expect(
     page.getByRole("status").filter({ hasText: "Format saved: Expanded." }),
   ).toBeVisible();
@@ -55,8 +51,8 @@ test("Decks persist, rename, change Format, delete with Undo and stay scoped to 
   await expect(
     page.getByRole("heading", { name: "Lugia Expanded", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("combobox", { name: /^Format/ })).toContainText(
-    "Expanded",
+  await expect(page.getByRole("combobox", { name: /^Format/ })).toHaveValue(
+    "expanded",
   );
   await expect(page).toHaveTitle(
     "Lugia Expanded · Decks | Poké·TCG Visualizer",
@@ -170,5 +166,32 @@ test("Decks persist, rename, change Format, delete with Undo and stay scoped to 
   await expect(
     page.getByRole("heading", { name: "Deck not found", exact: true }),
   ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Create a deck as Expanded from the Create deck dialog", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./");
+  await page
+    .getByRole("textbox", { name: "Profile name (required)" })
+    .fill("Ash");
+  await page.getByRole("button", { name: "Create profile" }).click();
+  await page.goto("./#/decks");
+  await page.getByRole("button", { name: "Create deck", exact: true }).click();
+  const create = page.getByRole("dialog", { name: "Create deck" });
+  await create.getByRole("textbox").fill("Expanded Box");
+  // Native control inside the modal: visible and operable, not trapped behind the scrim.
+  const format = create.getByRole("combobox", { name: "Format" });
+  await expect(format).toBeVisible();
+  await format.selectOption("expanded");
+  await expect(format).toHaveValue("expanded");
+  await create.getByRole("button", { name: "Create deck", exact: true }).click();
+  const tile = page.getByRole("link", { name: /Expanded Box/ });
+  await expect(tile).toBeVisible();
+  await expect(tile).toContainText("expanded");
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import type { Card } from "@/domain/card";
 import { inventoryStore, type InventoryStore } from "./inventory-store";
 import { notifyOwnershipChanged, ownedQuery } from "./inventory-queries";
@@ -53,12 +54,9 @@ function InventoryPanelContent({
       {ownership.isError ? (
         <p role="alert">
           Your Inventory could not be opened.{" "}
-          <button
-            className="underline"
-            onClick={() => void ownership.refetch()}
-          >
+          <Button type="button" onClick={() => void ownership.refetch()}>
             Try again
-          </button>
+          </Button>
         </p>
       ) : (
         <OwnedStepper

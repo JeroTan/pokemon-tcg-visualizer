@@ -56,8 +56,7 @@ test("opens an empty editor, saves a changed Format and hides it from another Pr
     screen.getByRole("link", { name: "Browse All Cards" }),
   ).toHaveAttribute("href", "/cards");
   await user.click(screen.getByRole("button", { name: "Show summary" }));
-  await user.click(screen.getByRole("combobox", { name: /^Format/ }));
-  await user.click(screen.getByRole("option", { name: "Expanded" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Format/ }), "expanded");
   expect(
     await screen.findByText("Format saved: Expanded."),
   ).toBeInTheDocument();
