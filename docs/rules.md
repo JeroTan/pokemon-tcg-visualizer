@@ -33,6 +33,18 @@ Researched by the lead on **2026-12-01**. This is the source of truth for the de
 
 Unicode NFC → trim → collapse internal whitespace → fold typographic apostrophes and quotes (`’ ‘ ʼ` → `'`, `“ ”` → `"`) → case-insensitive compare. Suffixes are part of the name ("Mew" ≠ "Mew ex", "Diancie" ≠ "Diancie ◇"). Reason: TCGdex mixes `'` and `’` (for example "Lt. Surge’s Strategy"), which would otherwise split one Card Name into two.
 
+**Character subtitles (TCGdex data quirk, verified 2026-12-01):** TCGdex appends the pictured character to a few Sword & Shield–era Supporter names. These are not part of the official Card Name. Map them to the Card Name when TCGdex data is read into the app (and when reading stored snapshots), and keep the character as a separate optional `subtitle` for display:
+
+| TCGdex name | Card Name | subtitle |
+| --- | --- | --- |
+| Boss's Orders (Giovanni) | Boss's Orders | Giovanni |
+| Boss's Orders (Lysandre) | Boss's Orders | Lysandre |
+| Professor's Research (Professor Magnolia) | Professor's Research | Professor Magnolia |
+| Professor's Research (Professor Oak) | Professor's Research | Professor Oak |
+| Professor's Research (Professor Juniper) | Professor's Research | Professor Juniper |
+
+Only 13 printings in the whole Catalog have a trailing parenthetical. The other two names, PokéDex (HANDY909) and Thought Wave Machine (Rocket's Secret Machine), are pre–Black & White and legal in neither Format, so they stay as they are. Don't strip parentheses generically.
+
 ## Format Legality
 
 | # | Rule | Source |
