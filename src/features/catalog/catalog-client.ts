@@ -1,6 +1,12 @@
+import {
+  decodeCardNumber,
+  type Card,
+  type CardCategory,
+  type CardSummary,
+} from "@/domain/card";
+export type { Card, CardCategory, CardSummary } from "@/domain/card";
 /** The only module that communicates with TCGdex. All paths are absolute API URLs. */
 const API = "https://api.tcgdex.net/v2/en";
-export type CardCategory = "Pokemon" | "Trainer" | "Energy";
 export const pokemonTypes = [
   "Grass",
   "Fire",
@@ -15,26 +21,6 @@ export const pokemonTypes = [
   "Colorless",
 ] as const;
 export type PokemonType = (typeof pokemonTypes)[number];
-export interface CardSummary {
-  id: string;
-  name: string;
-  number: string;
-  setId: string;
-  image?: string;
-}
-export interface Card extends CardSummary {
-  category: CardCategory;
-  setName: string;
-  types: string[];
-  stage?: string;
-  trainerCategory?: string;
-  energyKind?: "Basic" | "Special";
-  suffix?: string;
-  rarity?: string;
-  regulationMark?: string;
-  legal: { standard?: boolean; expanded?: boolean };
-  updated?: string;
-}
 export interface CatalogSet {
   id: string;
   name: string;
@@ -56,7 +42,7 @@ interface ApiBrief {
   image?: string;
 }
 interface ApiCard extends ApiBrief {
-  category: CardCategory;
+  category: "Pokemon" | "Trainer" | "Energy";
   set: CatalogSet;
   types?: string[];
   stage?: string;
@@ -67,6 +53,9 @@ interface ApiCard extends ApiBrief {
   regulationMark?: string;
   legal?: Card["legal"];
   updated?: string;
+  effect?: string;
+  attacks?: Card["attacks"];
+  abilities?: Card["abilities"];
 }
 
 async function request<T>(path: string): Promise<T> {
@@ -79,7 +68,7 @@ function summary(card: ApiBrief): CardSummary {
   return {
     id: card.id,
     name: card.name,
-    number: card.localId,
+    number: decodeCardNumber(card.localId),
     setId: card.id.slice(0, -(card.localId.length + 1)),
     image: card.image,
   };
@@ -114,7 +103,7 @@ export function createCatalogClient() {
         );
       return {
         ...summary(card),
-        category: card.category,
+        category: card.category === "Pokemon" ? "Pokémon" : card.category,
         setId: card.set.id,
         setName: card.set.name,
         types: card.types ?? [],
@@ -131,6 +120,15 @@ export function createCatalogClient() {
         regulationMark: card.regulationMark,
         legal: card.legal ?? {},
         updated: card.updated,
+        effect: card.effect,
+        attacks: (card.attacks ?? []).map(({ name, effect }) => ({
+          name,
+          effect,
+        })),
+        abilities: (card.abilities ?? []).map(({ name, effect }) => ({
+          name,
+          effect,
+        })),
       };
     },
     async searchCards({
@@ -146,7 +144,8 @@ export function createCatalogClient() {
         "pagination:itemsPerPage": String(pageSize),
       });
       if (name?.trim()) params.set("name", name.trim());
-      if (category) params.set("category", category);
+      if (category)
+        params.set("category", category === "Pokémon" ? "Pokemon" : category);
       if (types?.length) params.set("types", types.join("|"));
       if (setId) params.set("set.id", `eq:${setId}`);
       const excluded = await excludedSets();

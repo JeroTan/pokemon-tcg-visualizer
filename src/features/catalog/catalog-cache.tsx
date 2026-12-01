@@ -49,7 +49,7 @@ export function CatalogQueryProvider({ children }: { children: ReactNode }) {
       persistOptions={{
         persister,
         maxAge: 7 * day,
-        buster: "catalog-v1",
+        buster: "catalog-v2-shared-card",
         dehydrateOptions: {
           shouldDehydrateQuery: (query) =>
             query.queryKey[0] === "catalog" && query.state.status === "success",

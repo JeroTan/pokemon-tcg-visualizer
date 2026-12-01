@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, Question, XCircle } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import { AddToDeckPanel } from "@/features/decks/add-to-deck-panel";
 import {
   Dialog,
   DialogContent,
@@ -25,16 +25,18 @@ function Legality({ format, legal }: { format: string; legal?: boolean }) {
     </span>
   );
 }
-export default function CardDetail({
-  onAdd,
-}: {
-  onAdd?: (id: string) => void;
-}) {
+export default function CardDetail({ profileId }: { profileId: string }) {
   const { id = "" } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const result = useQuery(cardQuery(id));
   const card = result.data;
+  const addPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!card || !location.state?.addToDeck) return;
+    const frame = requestAnimationFrame(() => addPanel.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [card, location.state]);
   useEffect(() => {
     if (card)
       document.title = `${card.name} · ${card.setId} ${card.number} | Poké·TCG Visualizer`;
@@ -81,7 +83,7 @@ export default function CardDetail({
             <div className="space-y-6">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-pill border-2 bg-blue-100 px-3 py-2 font-bold">
-                  {card.category === "Pokemon" ? "Pokémon" : card.category}
+                  {card.category}
                 </span>
                 {[
                   card.stage,
@@ -126,11 +128,9 @@ export default function CardDetail({
                   · TCGdex
                 </p>
               </div>
-              {onAdd && (
-                <Button variant="primary" onClick={() => onAdd(card.id)}>
-                  Add to deck
-                </Button>
-              )}
+              <div ref={addPanel} tabIndex={-1}>
+                <AddToDeckPanel profileId={profileId} card={card} />
+              </div>
             </div>
           </div>
         )}

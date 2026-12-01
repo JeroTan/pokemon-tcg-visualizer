@@ -7,6 +7,9 @@ import {
   Stack,
   WarningOctagon,
 } from "@phosphor-icons/react";
+import { cardCategories } from "@/domain/card";
+import { CardImage } from "@/features/catalog/card-tile";
+import { QuantityStepper } from "./quantity-stepper";
 import { Button } from "@/components/ui/button";
 import type { Profile } from "@/features/profiles/profile-store";
 import {
@@ -54,6 +57,7 @@ function Editor({
   const [saved, setSaved] = useState("");
   const mounted = useRef(true);
   const summaryId = useId();
+  const cardsHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -102,6 +106,34 @@ function Editor({
     } catch {
       if (mounted.current)
         setError("The Format could not be saved. Try again.");
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  async function changeQuantity(cardId: string, qty: number) {
+    if (!deck || busy) return;
+    const entry = deck.entries.find((entry) => entry.cardId === cardId);
+    if (!entry) return;
+    const restoreFocus =
+      document.activeElement?.closest("li")?.dataset.cardId === cardId;
+    setBusy(true);
+    setError("");
+    setSaved("");
+    try {
+      const updated = await store.setQuantity(deck.id, cardId, qty);
+      if (mounted.current) {
+        setDeck(updated);
+        const label = `${entry.snapshot.name}, ${entry.snapshot.setId} ${entry.snapshot.number}`;
+        setSaved(
+          qty === 0
+            ? `Removed ${label} from this Deck.`
+            : `${label}: ${qty} ${qty === 1 ? "copy" : "copies"} saved.`,
+        );
+        if (qty === 0 && restoreFocus) cardsHeading.current?.focus();
+      }
+    } catch {
+      if (mounted.current)
+        setError("The quantity could not be saved. Try again.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -205,17 +237,62 @@ function Editor({
             )}
           </aside>
           <section className="panel space-y-6 bg-surface">
-            <h2>Cards in this Deck</h2>
-            <div className="rounded-panel border border-dashed bg-bg-subtle p-6">
-              <Cards size={32} className="mb-4" aria-hidden="true" />
-              <h3>No Cards yet</h3>
-              <p className="mt-3 text-ink-muted">
-                Explore Inventory to plan your next Deck.
-              </p>
-              <Button asChild className="mt-6">
-                <Link to="/inventory">Browse Inventory</Link>
-              </Button>
-            </div>
+            <h2 ref={cardsHeading} tabIndex={-1}>
+              Cards in this Deck
+            </h2>
+            {deck.entries.length ? (
+              cardCategories.map((category) => {
+                const entries = deck.entries.filter(
+                  (entry) => entry.snapshot.category === category,
+                );
+                return entries.length ? (
+                  <section key={category} className="space-y-4">
+                    <h3>{category}</h3>
+                    <ul role="list" className="space-y-4">
+                      {entries.map(({ cardId, snapshot, qty }) => (
+                        <li
+                          key={cardId}
+                          data-card-id={cardId}
+                          className="flex flex-wrap items-center gap-4 rounded-panel border-2 bg-bg-subtle p-4"
+                        >
+                          <div className="w-16 shrink-0">
+                            <CardImage card={snapshot} compact />
+                          </div>
+                          <div className="min-w-0 flex-1 basis-32">
+                            <p className="break-words font-bold">
+                              {snapshot.name}
+                            </p>
+                            <p className="break-words text-ink-muted">
+                              {snapshot.setName} · #{snapshot.number}
+                            </p>
+                          </div>
+                          <QuantityStepper
+                            label={`${snapshot.name}, ${snapshot.setId} ${snapshot.number}`}
+                            value={qty}
+                            disabled={busy}
+                            announce={false}
+                            onChange={(next) => {
+                              void changeQuantity(cardId, next);
+                            }}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null;
+              })
+            ) : (
+              <div className="rounded-panel border border-dashed bg-bg-subtle p-6">
+                <Cards size={32} className="mb-4" aria-hidden="true" />
+                <h3>No Cards yet</h3>
+                <p className="mt-3 text-ink-muted">
+                  Explore Inventory to plan your next Deck.
+                </p>
+                <Button asChild className="mt-6">
+                  <Link to="/inventory">Browse Inventory</Link>
+                </Button>
+              </div>
+            )}
           </section>
         </div>
       )}

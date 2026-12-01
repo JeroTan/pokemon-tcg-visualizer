@@ -9,9 +9,11 @@ import { cardQuery } from "./catalog-queries";
 export function CardImage({
   card,
   detail = false,
+  compact = false,
 }: {
   card: CardSummary;
   detail?: boolean;
+  compact?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -30,9 +32,11 @@ export function CardImage({
         />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-3 text-center">
-          <Cards size={32} aria-hidden="true" />
-          <span className="font-bold">{card.name}</span>
-          <span className="text-ink-muted">Image unavailable</span>
+          <Cards size={compact ? 24 : 32} aria-hidden="true" />
+          <span className={compact ? "sr-only" : "font-bold"}>{card.name}</span>
+          <span className={compact ? "sr-only" : "text-ink-muted"}>
+            Image unavailable
+          </span>
         </div>
       )}
     </div>
@@ -92,7 +96,8 @@ export function CardTile({
       </Link>
       {onAdd && (
         <IconButton
-          aria-label={`Add ${card.name} to deck`}
+          aria-label={`Add ${card.name}, ${card.setId} ${card.number} to deck`}
+          data-add-card-id={card.id}
           className="absolute right-3 top-3 bg-accent"
           onClick={() => onAdd(card.id)}
         >

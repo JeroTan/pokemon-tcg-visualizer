@@ -1,11 +1,17 @@
+import { decodeCardNumber, type Card } from "@/domain/card";
 import type { Table } from "dexie";
 import { createDatabase } from "@/lib/db";
 
 export type Format = "standard" | "expanded";
-export type CardCategory = "Pokémon" | "Trainer" | "Energy";
-export interface CardSnapshot {
+export type { CardCategory } from "@/domain/card";
+export type CardSnapshot = Card;
+/** Compatibility input for callers and snapshots saved before the shared Card model. */
+interface LegacyCardSnapshot {
   name: string;
-  category: CardCategory;
+  category: Card["category"] | "Pokemon";
+  setId: string;
+  localId: string;
+  image?: string;
   stage?: string;
   suffix?: string;
   trainerType?: string;
@@ -13,10 +19,48 @@ export interface CardSnapshot {
   types?: string[];
   rarity?: string;
   regulationMark?: string;
-  legal?: { standard: boolean; expanded: boolean };
-  setId: string;
-  localId: string;
-  image?: string;
+  legal?: Card["legal"];
+}
+
+function normalizeSnapshot(id: string, card: Card | LegacyCardSnapshot): Card {
+  const legacy = card as LegacyCardSnapshot;
+  const current = card as Partial<Card>;
+  return {
+    id,
+    name: card.name,
+    category: card.category === "Pokemon" ? "Pokémon" : card.category,
+    setId: card.setId,
+    setName: current.setName ?? card.setId,
+    number: decodeCardNumber(current.number ?? legacy.localId),
+    image: card.image,
+    stage: card.stage,
+    suffix: card.suffix,
+    trainerCategory: current.trainerCategory ?? legacy.trainerType,
+    energyKind:
+      current.energyKind ??
+      (legacy.energyType === "Normal" || legacy.energyType === "Basic"
+        ? "Basic"
+        : legacy.energyType === "Special"
+          ? "Special"
+          : undefined),
+    types: card.types ?? [],
+    rarity: card.rarity,
+    regulationMark: card.regulationMark,
+    legal: card.legal ?? {},
+    updated: current.updated,
+    effect: current.effect,
+    attacks: current.attacks ?? [],
+    abilities: current.abilities ?? [],
+  };
+}
+function normalizeDeck(deck: Deck): Deck {
+  return {
+    ...deck,
+    entries: deck.entries.map((entry) => ({
+      ...entry,
+      snapshot: normalizeSnapshot(entry.cardId, entry.snapshot),
+    })),
+  };
 }
 export interface DeckEntry {
   cardId: string;
@@ -53,7 +97,7 @@ export function createDeckStore(databaseName = "pokemon-tcg-visualizer") {
   async function requireDeck(id: string) {
     const deck = await decks.get(id);
     if (!deck) throw new Error("Deck not found.");
-    return deck;
+    return normalizeDeck(deck);
   }
   async function update(id: string, change: (deck: Deck) => void) {
     return db.transaction("rw", decks, async () => {
@@ -72,47 +116,23 @@ export function createDeckStore(databaseName = "pokemon-tcg-visualizer") {
       );
   }
   return {
-    async addCard(id: string, card: CardSnapshot & { id: string }, qty = 1) {
+    async addCard(
+      id: string,
+      card: (Card | LegacyCardSnapshot) & { id: string },
+      qty = 1,
+    ) {
       quantity(qty);
       return update(id, (deck) => {
         const entry = deck.entries.find((entry) => entry.cardId === card.id);
         if (entry) {
           quantity(entry.qty + qty);
           entry.qty += qty;
+          entry.snapshot = normalizeSnapshot(card.id, card);
         } else {
-          const {
-            name,
-            category,
-            stage,
-            suffix,
-            trainerType,
-            energyType,
-            types,
-            rarity,
-            regulationMark,
-            legal,
-            setId,
-            localId,
-            image,
-          } = card;
           deck.entries.push({
             cardId: card.id,
             qty,
-            snapshot: {
-              name,
-              category,
-              stage,
-              suffix,
-              trainerType,
-              energyType,
-              types,
-              rarity,
-              regulationMark,
-              legal,
-              setId,
-              localId,
-              image,
-            },
+            snapshot: normalizeSnapshot(card.id, card),
           });
         }
       });
@@ -152,19 +172,19 @@ export function createDeckStore(databaseName = "pokemon-tcg-visualizer") {
       });
     },
     async restoreDeck(deck: Deck): Promise<void> {
-      await decks.add(deck);
+      await decks.add(normalizeDeck(deck));
     },
     async listDecks(profileId: string): Promise<Deck[]> {
-      return (await decks.where("profileId").equals(profileId).toArray()).sort(
-        (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id),
-      );
+      return (await decks.where("profileId").equals(profileId).toArray())
+        .map(normalizeDeck)
+        .sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id));
     },
     async getDeck(
       profileId: string,
       deckId: string,
     ): Promise<Deck | undefined> {
       const deck = await decks.get(deckId);
-      return deck?.profileId === profileId ? deck : undefined;
+      return deck?.profileId === profileId ? normalizeDeck(deck) : undefined;
     },
     async createDeck(
       profileId: string,

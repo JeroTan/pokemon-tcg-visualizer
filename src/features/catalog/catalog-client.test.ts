@@ -87,6 +87,8 @@ it("maps Card detail, keeping Regulation Mark, dated Format Legality and Trainer
     name: "Boss's Orders (Giovanni)",
     category: "Trainer",
     trainerCategory: "Supporter",
+    effect:
+      "Switch 1 of your opponent's Benched Pokémon with their Active Pokémon.",
     setName: "Rebel Clash",
     number: "154",
     rarity: "Holo Rare",
@@ -108,7 +110,10 @@ it("encodes the literal Card id once and maps Pokémon with no image", async () 
     image: undefined,
     stage: "Basic",
     types: ["Psychic"],
-    number: "%3F",
+    number: "?",
+    category: "Pokémon",
+    attacks: [{ name: "Hidden Power", effect: unown.attacks[0].effect }],
+    abilities: [{ name: "Shuffle", effect: unown.abilities[0].effect }],
   });
 });
 it("lists only physical TCG sets and rejects direct Pocket detail links", async () => {

@@ -1,3 +1,4 @@
+import { cardCategories } from "@/domain/card";
 import { useEffect, useId, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/ui/button";
@@ -74,7 +75,7 @@ export function FilterBar({
       <fieldset>
         <legend className="label mb-2">Card Category</legend>
         <div className="flex flex-wrap gap-2">
-          {(["Pokemon", "Trainer", "Energy"] as const).map((category) => (
+          {cardCategories.map((category) => (
             <Button
               key={category}
               aria-pressed={filters.category === category}
@@ -86,7 +87,7 @@ export function FilterBar({
                 })
               }
             >
-              {category === "Pokemon" ? "Pokémon" : category}
+              {category}
             </Button>
           ))}
         </div>
