@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import fixtures from "./fixtures/legality-cards.json";
 import { printingsQuery } from "./catalog-queries";
-import { createCatalogClient } from "./catalog-client";
+import { mapCatalogCard, createCatalogClient } from "./catalog-client";
 
 afterEach(() => vi.unstubAllGlobals());
 test("printing details are cached once and reused with the normal Card cache", async () => {
@@ -27,10 +27,20 @@ test("printing details are cached once and reused with the normal Card cache", a
     defaultOptions: { queries: { retry: false } },
   });
   const result = await client.fetchQuery(
-    printingsQuery(client, "Boss's Orders"),
+    printingsQuery(
+      client,
+      mapCatalogCard({ ...fixtures["swsh4.5-58"], category: "Trainer" }),
+      "standard",
+    ),
   );
-  expect(result.map((c) => c.id)).toEqual(["swsh4.5-58", "me01-114"]);
-  await client.fetchQuery(printingsQuery(client, "Boss's Orders"));
+  expect(result.cards.map((c) => c.id)).toEqual(["swsh4.5-58", "me01-114"]);
+  await client.fetchQuery(
+    printingsQuery(
+      client,
+      mapCatalogCard({ ...fixtures["swsh4.5-58"], category: "Trainer" }),
+      "standard",
+    ),
+  );
   expect(requests.filter((u) => u.includes("/cards/"))).toHaveLength(2);
   expect(client.getQueryData(["catalog", "card", "me01-114"])).toMatchObject({
     legal: { standard: true },
@@ -65,4 +75,69 @@ test("detail requests across callers never exceed four concurrent HTTP requests"
   }
   await work;
   expect(maximum).toBe(4);
+});
+
+test("a printing already legal in the requested Format never fetches reprints", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const client = new QueryClient();
+  const card = mapCatalogCard({ ...fixtures["me01-114"], category: "Trainer" });
+  const result = await client.fetchQuery(
+    printingsQuery(client, card, "standard"),
+  );
+  expect(result.incomplete).toBe(false);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+test("stops detail hydration after finding a legal printing and tolerates unrelated failures", async () => {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const id = new URL(input).pathname.split("/").at(-1)!;
+      requests.push(id);
+      if (id === "tcgp") return Response.json({ sets: [] });
+      if (id === "cards")
+        return Response.json(
+          Array.from({ length: 10 }, (_, i) => ({
+            id: `set-${i}`,
+            localId: String(i),
+            name: "Test",
+          })),
+        );
+      if (id === "set-0") return new Response("offline", { status: 503 });
+      return Response.json({ ...fixtures["me01-114"], id, name: "Test" });
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const card = {
+    ...mapCatalogCard({ ...fixtures["swsh4.5-58"], category: "Trainer" }),
+    id: "old",
+    name: "Test",
+  };
+  client.setQueryData(["catalog", "card", "old"], card);
+  const result = await client.fetchQuery(
+    printingsQuery(client, card, "standard"),
+  );
+  expect(result.incomplete).toBe(false);
+  expect(requests.filter((id) => id.startsWith("set-"))).toHaveLength(4);
+});
+
+test("printing query keys normalize mapped Card Names", () => {
+  const client = new QueryClient();
+  const card = mapCatalogCard({
+    ...fixtures["swsh4.5-58"],
+    category: "Trainer",
+  });
+  expect(
+    printingsQuery(
+      client,
+      { ...card, name: "  Boss’s Orders (Lysandre) " },
+      "standard",
+    ).queryKey,
+  ).toEqual(
+    printingsQuery(client, { ...card, name: "Boss's Orders" }, "standard")
+      .queryKey,
+  );
 });

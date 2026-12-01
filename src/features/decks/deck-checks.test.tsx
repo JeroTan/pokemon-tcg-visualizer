@@ -117,3 +117,13 @@ test("separates legality violations and shows the rotation and data dates", () =
     "Banned list read 2026-12-01 · Card data updated 2026-08-20",
   );
 });
+
+test.each([
+  { pending: true, label: "CHECKING…" },
+  { incomplete: true, label: "CHECKS INCOMPLETE" },
+])("uncertain status is neutral: $label", ({ label, ...state }) => {
+  const { container } = render(<DeckStatus violations={[]} {...state} />);
+  expect(screen.getByText(label)).toHaveClass("bg-bg-subtle");
+  expect(container.querySelector(".bg-success")).toBeNull();
+  expect(container.querySelector("svg")).toBeInTheDocument();
+});

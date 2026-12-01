@@ -157,42 +157,57 @@ it("reports API failure so the caller can offer retry", async () => {
   );
 });
 
-it("fetches every physical printing of a normalized Card Name across bounded pages", async () => {
+it("resolves N with one exact name request", async () => {
+  serve(
+    Array.from({ length: 7 }, (_, i) => ({
+      id: `bw-${i}`,
+      localId: String(i),
+      name: "N",
+    })),
+  );
+  expect(await createCatalogClient().listPrintings("N")).toHaveLength(7);
+  const lookup = requests.filter((u) => u.pathname.endsWith("/cards"));
+  expect(lookup).toHaveLength(1);
+  expect(lookup[0].searchParams.get("name")).toBe("eq:N");
+});
+it("queries only exact canonical and approved alias spellings, including apostrophes", async () => {
+  serve([]);
+  await createCatalogClient().listPrintings("  Boss’s  Orders (Lysandre) ");
+  expect(
+    requests
+      .filter((u) => u.pathname.endsWith("/cards"))
+      .map((u) => u.searchParams.get("name")),
+  ).toEqual([
+    "eq:Boss's Orders",
+    "eq:Boss’s Orders",
+    "eq:Boss's Orders (Giovanni)",
+    "eq:Boss’s Orders (Giovanni)",
+    "eq:Boss's Orders (Lysandre)",
+    "eq:Boss’s Orders (Lysandre)",
+  ]);
+});
+it("pages an exact Card Name without silently losing printings", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) => {
       const url = new URL(input);
       requests.push(url);
       if (url.pathname.endsWith("/series/tcgp")) return Response.json(pocket);
-      const page = Number(url.searchParams.get("pagination:page"));
       return Response.json(
-        page === 1
+        url.searchParams.get("pagination:page") === "1"
           ? [
-              {
-                id: "swsh4.5-58",
-                localId: "58",
-                name: "Boss's Orders (Lysandre)",
-              },
-              { id: "A1-1", localId: "1", name: "Boss's Orders" },
+              { id: "bw-1", localId: "1", name: "N" },
+              { id: "bw-2", localId: "2", name: "N" },
             ]
-          : page === 2
-            ? [
-                { id: "me01-114", localId: "114", name: "Boss’s Orders" },
-                { id: "test-2", localId: "2", name: "Boss's Orders ex" },
-              ]
-            : [],
+          : [],
       );
     }),
   );
-  expect(await createCatalogClient().listPrintings("Boss's Orders", 2)).toEqual(
-    ["swsh4.5-58", "me01-114"],
-  );
-  expect(requests.filter((u) => u.pathname.endsWith("/cards"))).toHaveLength(3);
-  expect(
-    requests
-      .find((u) => u.pathname.endsWith("/cards"))
-      ?.searchParams.get("name"),
-  ).toBe("orders");
+  expect(await createCatalogClient().listPrintings("N", 2)).toEqual([
+    "bw-1",
+    "bw-2",
+  ]);
+  expect(requests.filter((u) => u.pathname.endsWith("/cards"))).toHaveLength(2);
 });
 
 it("maps attack damage and cost without dropping HP", async () => {

@@ -21,7 +21,7 @@ beforeEach(() => {
 import { render as renderView, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DeckEditor } from "./deck-editor";
 import { createDeckStore } from "./deck-store";
 
@@ -152,6 +152,7 @@ test("saves a Draft, links its violation to the row, and becomes VALID after fix
       name: "Fire Energy",
       category: "Energy",
       energyType: "Normal",
+      legal: { standard: true, expanded: true },
       setId: "energy",
       localId: "1",
     },
@@ -190,3 +191,5 @@ test("saves a Draft, links its violation to the row, and becomes VALID after fix
   );
   expect((await store.getDeck(ash.id, deck.id))?.entries[1].qty).toBe(59);
 });
+
+afterEach(() => vi.unstubAllGlobals());

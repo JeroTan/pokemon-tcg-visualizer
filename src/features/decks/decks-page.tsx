@@ -1,4 +1,5 @@
-import { useFormatLegality } from "./use-format-legality";
+import { cardLegality, validateLegality } from "./validate-legality";
+import { expandedBannedCards } from "./expanded-bans";
 import { DeckStatus } from "./deck-checks";
 import { validateConstruction } from "./validate-construction";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -262,15 +263,23 @@ function DeckTile({
 }
 
 function DeckTileStatus({ deck }: { deck: Deck }) {
-  const legality = useFormatLegality(deck.entries, deck.format);
+  const evidence = deck.entries.map((e) => e.snapshot);
+  const needsCheck = evidence.some((card) => {
+    const result = cardLegality(
+      card,
+      deck.format,
+      evidence,
+      expandedBannedCards,
+    );
+    return !result.legal && result.code !== "L4";
+  });
   return (
     <DeckStatus
       violations={[
         ...validateConstruction(deck.entries),
-        ...legality.violations,
+        ...validateLegality(deck.entries, deck.format, [], expandedBannedCards),
       ]}
-      pending={legality.pending}
-      incomplete={legality.error}
+      pending={needsCheck}
     />
   );
 }

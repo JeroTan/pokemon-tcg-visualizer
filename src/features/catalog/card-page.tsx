@@ -1,14 +1,16 @@
+import { Button } from "@/components/ui/button";
+import { useFormatLegality } from "@/features/decks/use-format-legality";
 import { cardLegality } from "@/features/decks/validate-legality";
 import { expandedBannedCards } from "@/features/decks/expanded-bans";
 import type { Card } from "@/domain/card";
 import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, Question, XCircle } from "@phosphor-icons/react";
 import { AddToDeckPanel } from "@/features/decks/add-to-deck-panel";
 import { CardBreadcrumbs } from "./card-breadcrumbs";
 import "./catalog.css";
-import { cardQuery, printingsQuery } from "./catalog-queries";
+import { cardQuery } from "./catalog-queries";
 import { CardImage, TypeChips } from "./card-tile";
 import { CatalogError } from "./catalog-error";
 
@@ -16,10 +18,14 @@ function Legality({
   format,
   legal,
   via,
+  code,
+  pending = false,
 }: {
   format: string;
   legal?: boolean;
   via?: string;
+  code?: string;
+  pending?: boolean;
 }) {
   const Icon = legal === undefined ? Question : legal ? CheckCircle : XCircle;
   return (
@@ -28,34 +34,35 @@ function Legality({
     >
       <Icon size={20} aria-hidden="true" />
       {format}:{" "}
-      {legal === undefined
-        ? "Unknown"
-        : legal
-          ? `Legal${via ? ` via ${via}` : ""}`
-          : "Not legal"}
+      {pending
+        ? "Checking…"
+        : code === "L4"
+          ? "Banned (L4)"
+          : legal === undefined
+            ? "Unknown"
+            : legal
+              ? `Legal${via ? ` via ${via}` : ""}`
+              : "Not legal"}
     </span>
   );
 }
 function ReprintLegality({ card }: { card: Card }) {
-  const client = useQueryClient();
-  const result = useQuery({
-    ...printingsQuery(client, card.name),
-    enabled: card.energyKind !== "Basic",
-  });
-  const evidence = result.data ?? [];
+  const entries = [{ cardId: card.id, qty: 1, snapshot: card }];
+  const standardCheck = useFormatLegality(entries, "standard");
+  const expandedCheck = useFormatLegality(entries, "expanded");
   const standard = cardLegality(
     card,
     "standard",
-    evidence,
+    standardCheck.printings,
     expandedBannedCards,
   );
   const expanded = cardLegality(
     card,
     "expanded",
-    evidence,
+    expandedCheck.printings,
     expandedBannedCards,
   );
-  const ready = card.energyKind === "Basic" || result.isSuccess;
+  const error = standardCheck.error || expandedCheck.error;
   return (
     <div>
       <h3 className="mb-3">Format Legality</h3>
@@ -66,28 +73,55 @@ function ReprintLegality({ card }: { card: Card }) {
       >
         <Legality
           format="Standard"
-          legal={ready ? standard.legal : undefined}
+          legal={
+            !standardCheck.pending && !standardCheck.error
+              ? standard.legal
+              : undefined
+          }
+          pending={standardCheck.pending}
+          code={
+            !standardCheck.pending && !standardCheck.error
+              ? standard.code
+              : undefined
+          }
           via={standard.via}
         />
         <Legality
           format="Expanded"
-          legal={ready ? expanded.legal : undefined}
+          legal={
+            !expandedCheck.pending && !expandedCheck.error
+              ? expanded.legal
+              : undefined
+          }
+          pending={expandedCheck.pending}
+          code={
+            !expandedCheck.pending && !expandedCheck.error
+              ? expanded.code
+              : undefined
+          }
           via={expanded.via}
         />
       </div>
-      {(standard.via || expanded.via) && ready && (
+      {((standard.via && !standardCheck.pending && !standardCheck.error) ||
+        (expanded.via && !expandedCheck.pending && !expandedCheck.error)) && (
         <p className="mt-3 text-ink-muted">
           Legal via reprint: a legal printing in the same reprint group makes
           this Card legal.
         </p>
       )}
-      {result.isError && (
-        <p className="mt-3 text-ink-muted">
+      {error && (
+        <div role="alert" className="mt-3 text-ink-muted">
           Reprint data could not be checked.{" "}
-          <button className="underline" onClick={() => void result.refetch()}>
+          <Button
+            type="button"
+            onClick={() => {
+              void standardCheck.retry();
+              void expandedCheck.retry();
+            }}
+          >
             Try again
-          </button>
-        </p>
+          </Button>
+        </div>
       )}
       <p className="mt-3 text-ink-muted">
         Data updated{" "}

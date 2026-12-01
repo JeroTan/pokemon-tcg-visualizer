@@ -19,10 +19,11 @@ export function DeckStatus({
   incomplete?: boolean;
 }) {
   const draft = violations.length > 0;
-  const Icon = draft ? PencilSimple : CheckCircle;
+  const uncertain = pending || incomplete;
+  const Icon = uncertain ? WarningCircle : draft ? PencilSimple : CheckCircle;
   return (
     <span
-      className={`label inline-flex items-center gap-2 rounded-pill border-2 px-3 py-2 ${draft ? "bg-accent" : "bg-success"}`}
+      className={`label inline-flex items-center gap-2 rounded-pill border-2 px-3 py-2 ${uncertain ? "bg-bg-subtle" : draft ? "bg-accent" : "bg-success"}`}
     >
       <Icon size={20} weight="bold" aria-hidden="true" />
       {pending
@@ -47,11 +48,15 @@ function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
 export function DeckChecks({
   violations,
   updated = "date not supplied",
+  pendingNames = [],
+  incompleteNames = [],
   pending = false,
   incomplete = false,
 }: {
   violations: readonly Violation[];
   updated?: string;
+  pendingNames?: string[];
+  incompleteNames?: string[];
   pending?: boolean;
   incomplete?: boolean;
 }) {
@@ -72,14 +77,7 @@ export function DeckChecks({
               <h3>
                 {kind === "construction" ? "Construction" : "Format legality"}
               </h3>
-              {kind === "legality" && pending ? (
-                <p>Checking all printings…</p>
-              ) : kind === "legality" && incomplete ? (
-                <p>
-                  Format legality could not be fully checked. Refresh card data
-                  to try again.
-                </p>
-              ) : group.length ? (
+              {group.length ? (
                 <ul role="list" className="space-y-4">
                   {group.map((violation) => (
                     <li
@@ -123,11 +121,21 @@ export function DeckChecks({
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : kind === "construction" || (!pending && !incomplete) ? (
                 <p>
                   No{" "}
                   {kind === "construction" ? "Construction" : "Format legality"}{" "}
                   violations.
+                </p>
+              ) : null}
+              {kind === "legality" && pending && (
+                <p>Checking… {pendingNames.join(", ")}</p>
+              )}
+              {kind === "legality" && incomplete && (
+                <p>
+                  Couldn’t check{" "}
+                  {incompleteNames.join(", ") || "Format legality"}. Refresh
+                  card data to try again.
                 </p>
               )}
             </div>

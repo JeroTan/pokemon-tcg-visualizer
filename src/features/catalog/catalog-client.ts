@@ -1,5 +1,5 @@
 import { normalizeCardName } from "@/features/decks/construction-rules";
-import { mapCardName } from "@/domain/card-name";
+import { mapCardName, cardNameSpellings } from "@/domain/card-name";
 import {
   decodeCardNumber,
   type Card,
@@ -138,31 +138,34 @@ export function createCatalogClient() {
       const excluded = await excludedSets();
       const target = normalizeCardName(mapCardName(name).name);
       const ids = new Set<string>();
-      // A plain word search tolerates apostrophe/spacing variants. TCGdex treats
-      // '*' literally, so match the full normalized Card Name locally instead.
-      const search =
-        target
-          .split(/[^\p{L}\p{N}]+/u)
-          .filter(Boolean)
-          .sort((a, b) => b.length - a.length)[0] ?? target;
-      for (let page = 1; page <= 100; page++) {
-        const params = new URLSearchParams({
-          name: search,
-          "pagination:page": String(page),
-          "pagination:itemsPerPage": String(pageSize),
-        });
-        const cards = await request<ApiBrief[]>(`cards?${params}`);
-        for (const card of cards) {
-          const brief = summary(card);
-          if (
-            !excluded.has(brief.setId) &&
-            normalizeCardName(brief.name) === target
-          )
-            ids.add(card.id);
+      for (const spelling of cardNameSpellings(name)) {
+        let complete = false;
+        for (let page = 1; page <= 100; page++) {
+          const params = new URLSearchParams({
+            name: `eq:${spelling}`,
+            "pagination:page": String(page),
+            "pagination:itemsPerPage": String(pageSize),
+          });
+          const cards = await request<ApiBrief[]>(`cards?${params}`);
+          for (const card of cards) {
+            const brief = summary(card);
+            if (
+              !excluded.has(brief.setId) &&
+              normalizeCardName(brief.name) === target
+            )
+              ids.add(card.id);
+          }
+          if (cards.length < pageSize) {
+            complete = true;
+            break;
+          }
         }
-        if (cards.length < pageSize) return [...ids];
+        if (!complete)
+          throw new Error(
+            "Too many printings to check safely. Please try again.",
+          );
       }
-      throw new Error("Too many printings to check safely. Please try again.");
+      return [...ids];
     },
     async listSets(): Promise<CatalogSet[]> {
       const [sets, excluded] = await Promise.all([

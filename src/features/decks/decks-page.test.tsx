@@ -26,7 +26,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DecksPage } from "./decks-page";
 import { createDeckStore } from "./deck-store";
 
@@ -100,6 +100,7 @@ test("Deck tiles show their Construction status", async () => {
       name: "Fire Energy",
       category: "Energy",
       energyType: "Normal",
+      legal: { standard: true, expanded: true },
       setId: "sv01",
       localId: "2",
     },
@@ -118,4 +119,31 @@ test("Deck tiles show their Construction status", async () => {
       "VALID",
     ),
   );
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("Deck tiles defer reprint requests until the Deck is opened", async () => {
+  const store = createDeckStore(`defer-${crypto.randomUUID()}`);
+  const deck = await store.createDeck(ash.id, {
+    name: "Rotated",
+    format: "standard",
+  });
+  await store.addCard(deck.id, {
+    id: "old",
+    name: "N",
+    category: "Trainer",
+    setId: "bw",
+    localId: "1",
+    legal: { standard: false },
+  });
+  render(
+    <MemoryRouter>
+      <DecksPage active={ash} store={store} />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: /Rotated/ }),
+  ).toHaveTextContent("CHECKING…");
+  expect(fetch).not.toHaveBeenCalled();
 });

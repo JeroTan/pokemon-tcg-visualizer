@@ -72,7 +72,7 @@ test.each([
 );
 
 test.each(["standard", "expanded"] as const)(
-  "Basic Energy is always legal in %s",
+  "Basic Energy follows the printing data in %s",
   (format) => {
     expect(
       validateLegality(
@@ -81,7 +81,7 @@ test.each(["standard", "expanded"] as const)(
             card("base", {
               category: "Energy",
               energyKind: "Basic",
-              legal: {},
+              legal: { standard: true, expanded: true },
             }),
           ),
         ],
@@ -205,4 +205,110 @@ test("a pre-Black & White card without a legal reprint is illegal in Expanded", 
       ),
     },
   ]);
+});
+
+test("fresh printing legality overrides a saved legal snapshot after rotation", () => {
+  const saved = card("sv01-081", { legal: { standard: true } });
+  expect(
+    validateLegality(
+      [entry(saved)],
+      "standard",
+      [{ ...saved, legal: { standard: false } }],
+      [],
+    ),
+  ).toMatchObject([{ code: "L1", cardIds: ["sv01-081"] }]);
+});
+
+test("separates banned and pre-BW same-name printings and their categories", () => {
+  const banned = card("bw5-62", {
+    name: "Sableye",
+    category: "Pokémon",
+    hp: 70,
+  });
+  const old = card("ex10-12", {
+    name: "Sableye",
+    category: "Pokémon",
+    hp: 60,
+    legal: { expanded: false },
+  });
+  const trainer = card("trainer", {
+    name: "Sableye",
+    legal: { expanded: false },
+  });
+  expect(
+    validateLegality(
+      [entry(banned), entry(old), entry(trainer)],
+      "expanded",
+      [],
+      [banned],
+    ).map((v) => ({ code: v.code, cardIds: v.cardIds })),
+  ).toEqual([
+    { code: "L4", cardIds: ["bw5-62"] },
+    { code: "L2", cardIds: ["ex10-12"] },
+    { code: "L2", cardIds: ["trainer"] },
+  ]);
+});
+
+test("Fairy Energy rotates while an old Fire Energy can use a legal name-group printing", () => {
+  const fairy = card("fairy", {
+    name: "Fairy Energy",
+    category: "Energy",
+    energyKind: "Basic",
+    legal: { standard: false },
+  });
+  const fire = { ...fairy, id: "old-fire", name: "Fire Energy" };
+  expect(
+    validateLegality(
+      [entry(fairy), entry(fire)],
+      "standard",
+      [{ ...fire, id: "new-fire", legal: { standard: true } }],
+      [],
+    ),
+  ).toMatchObject([{ cardIds: ["fairy"] }]);
+});
+
+test("a Pokémon reprint tolerates normalized whitespace and apostrophes in its rules", () => {
+  const old = card("old", {
+    category: "Pokémon",
+    hp: 60,
+    attacks: [
+      {
+        name: " Trainer’s  Move ",
+        cost: ["Fire"],
+        effect: " Draw  a card. ",
+        damage: 10,
+      },
+    ],
+    abilities: [
+      { type: "Ability", name: "Pokémon’s Power", effect: "Opponent’s  turn." },
+    ],
+  });
+  const current = {
+    ...old,
+    id: "new",
+    legal: { standard: true },
+    attacks: [
+      {
+        name: "trainer's move",
+        cost: ["Fire"],
+        effect: "Draw a card.",
+        damage: 10,
+      },
+    ],
+    abilities: [
+      { type: "Ability", name: "Pokémon's Power", effect: "Opponent's turn." },
+    ],
+  };
+  expect(validateLegality([entry(old)], "standard", [current], [])).toEqual([]);
+});
+
+test("a Trainer cannot use a same-name Energy printing as evidence", () => {
+  expect(
+    validateLegality(
+      [entry(card())],
+      "standard",
+      [card("energy", { category: "Energy", legal: { standard: true } })],
+      [],
+    ),
+  ).toHaveLength(1);
 });

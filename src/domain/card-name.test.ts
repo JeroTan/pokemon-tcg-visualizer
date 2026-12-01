@@ -28,3 +28,17 @@ test.each([
 ])("maps only the approved character alias %s", (raw, name, subtitle) => {
   expect(mapCardName(raw)).toEqual({ name, subtitle });
 });
+
+test("only approved aliases match after apostrophe and whitespace normalization", () => {
+  expect(mapCardName("  Boss’s   Orders (Lysandre) ")).toEqual({
+    name: "Boss's Orders",
+    subtitle: "Lysandre",
+  });
+  expect(mapCardName("Professor’s Research (Professor Juniper)")).toEqual({
+    name: "Professor's Research",
+    subtitle: "Professor Juniper",
+  });
+  expect(mapCardName("Boss's Orders (Other)").name).toBe(
+    "Boss's Orders (Other)",
+  );
+});

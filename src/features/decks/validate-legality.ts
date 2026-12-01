@@ -1,3 +1,4 @@
+import { legalityRules } from "./expanded-bans";
 import type { Card } from "@/domain/card";
 import type { DeckEntry, Format } from "./deck-store";
 export interface LegalityViolation {
@@ -47,16 +48,18 @@ export function cardLegality(
   printings: readonly Card[],
   banned: readonly Card[],
 ): LegalityResult {
-  card = printings.find((p) => p.id === card.id) ?? card;
+  const evidence = new Map([
+    [card.id, card],
+    ...printings.map((p) => [p.id, p] as const),
+  ]);
+  card = evidence.get(card.id)!;
   const key = rulesKey(card);
-  const group = [card, ...printings].filter((p) => rulesKey(p) === key);
+  const group = [...evidence.values()].filter((p) => rulesKey(p) === key);
   if (
     format === "expanded" &&
     banned.some((b) => b.id === card.id || rulesKey(b) === key)
   )
     return { legal: false, code: "L4" };
-  if (card.category === "Energy" && card.energyKind === "Basic")
-    return { legal: true };
   const legal = group.find((p) => p.legal[format] === true);
   if (legal)
     return { legal: true, via: legal.id === card.id ? undefined : legal.id };
@@ -68,34 +71,39 @@ export function validateLegality(
   printings: readonly Card[],
   banned: readonly Card[],
 ): LegalityViolation[] {
-  const evidence = [...printings, ...entries.map((e) => e.snapshot)];
-  const groups = new Map<string, DeckEntry[]>();
+  const evidence = [
+    ...new Map([
+      ...entries.map((e) => [e.cardId, e.snapshot] as const),
+      ...printings.map((p) => [p.id, p] as const),
+    ]).values(),
+  ];
+  const groups = new Map<
+    string,
+    { entry: DeckEntry; code: LegalityViolation["code"] }[]
+  >();
   for (const entry of entries) {
-    const name = normalizeCardName(entry.snapshot.name);
-    groups.set(name, [...(groups.get(name) ?? []), entry]);
+    const result = cardLegality(entry.snapshot, format, evidence, banned);
+    if (result.legal) continue;
+    const code = result.code!;
+    const key = JSON.stringify([
+      normalizeCardName(entry.snapshot.name),
+      code,
+      entry.snapshot.category,
+    ]);
+    groups.set(key, [...(groups.get(key) ?? []), { entry, code }]);
   }
-  const violations: LegalityViolation[] = [];
-  for (const group of groups.values()) {
-    const illegal = group.filter(
-      (e) => !cardLegality(e.snapshot, format, evidence, banned).legal,
-    );
-    if (!illegal.length) continue;
-    const code = illegal.some(
-      (e) => cardLegality(e.snapshot, format, evidence, banned).code === "L4",
-    )
-      ? "L4"
-      : format === "standard"
-        ? "L1"
-        : "L2";
-    violations.push({
+  return [...groups.values()].map((group) => {
+    const illegal = group.map((g) => g.entry);
+    const code = group[0].code;
+    const name = illegal[0].snapshot.name;
+    return {
       kind: "legality",
       code,
       message:
         code === "L4"
-          ? `L4: ${group[0].snapshot.name} is banned in Expanded (banned list read 2026-12-01). Illegal printings: ${illegal.map((e) => e.cardId).join(", ")}.`
-          : `${code === "L1" ? "L1/L2" : "L2"}: ${group[0].snapshot.name} is not legal in ${format === "standard" ? "Standard" : "Expanded"}${format === "standard" ? " (2026 rotation, effective 2026-04-10)" : " (Black & White onward)"}. ${illegal.some((e) => e.snapshot.category === "Pokémon") ? "No legal printing of this exact Pokémon was found." : "No legal printing of this Card Name was found."} Illegal printings: ${illegal.map((e) => e.cardId).join(", ")}.`,
+          ? `L4: ${name} is banned in Expanded (banned list read ${legalityRules.bannedListRead}). Illegal printings: ${illegal.map((e) => e.cardId).join(", ")}.`
+          : `${code === "L1" ? "L1/L2" : "L2"}: ${name} is not legal in ${format === "standard" ? "Standard" : "Expanded"}${format === "standard" ? ` (2026 rotation, effective ${legalityRules.rotation})` : " (Black & White onward)"}. ${illegal[0].snapshot.category === "Pokémon" ? "No legal printing of this exact Pokémon was found." : "No legal printing of this Card Name was found."} Illegal printings: ${illegal.map((e) => e.cardId).join(", ")}.`,
       cardIds: illegal.map((e) => e.cardId),
-    });
-  }
-  return violations;
+    };
+  });
 }

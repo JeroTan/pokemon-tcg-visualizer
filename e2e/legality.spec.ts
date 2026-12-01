@@ -85,7 +85,7 @@ test("Standard accepts an old Boss's Orders via reprint, flags a G-only Card, an
               types: [],
               attacks: [],
               abilities: [],
-              legal: {},
+              legal: { standard: true, expanded: true },
               updated: "2026-08-20",
             },
           });

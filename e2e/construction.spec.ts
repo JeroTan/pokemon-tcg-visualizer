@@ -123,7 +123,9 @@ test("Draft violations link to rows, persist through saving, and clear after fix
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "Construction checks: No Construction violations." }),
+      .filter({
+        hasText: "Deck checks: Construction: No Construction violations.",
+      }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Show summary" }).click();
   await expect(checks).toContainText("No Construction violations.");

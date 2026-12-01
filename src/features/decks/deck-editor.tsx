@@ -166,6 +166,10 @@ function Editor({
         ),
       );
       await queryClient.invalidateQueries({
+        queryKey: ["catalog", "printing-ids"],
+        refetchType: "none",
+      });
+      await queryClient.invalidateQueries({
         queryKey: ["catalog", "printings"],
       });
       const updated = await store.refreshSnapshots(deck.id, cards);
@@ -280,6 +284,8 @@ function Editor({
               <DeckChecks
                 violations={violations}
                 updated={dataDate}
+                pendingNames={legality.pendingNames}
+                incompleteNames={legality.incompleteNames}
                 pending={legality.pending}
                 incomplete={legality.error}
               />
@@ -293,14 +299,27 @@ function Editor({
             </p>
             <p
               role="status"
-              aria-label="Construction check updates"
+              aria-label="Deck check updates"
               aria-live="polite"
               className={expanded ? "hidden" : "sr-only xl:hidden"}
             >
-              Construction checks:{" "}
-              {violations.length
-                ? violations.map((violation) => violation.message).join(" ")
-                : "No Construction violations."}
+              Deck checks: Construction:{" "}
+              {validateConstruction(deck.entries)
+                .map((v) => v.message)
+                .join(" ") || "No Construction violations."}
+              {" Format legality: "}
+              {legality.violations.map((v) => v.message).join(" ")}
+              {legality.pending
+                ? `Checking… ${legality.pendingNames.join(", ")}.`
+                : ""}
+              {legality.error
+                ? `Couldn’t check ${legality.incompleteNames.join(", ")}.`
+                : ""}
+              {!legality.pending &&
+              !legality.error &&
+              !legality.violations.length
+                ? "No Format legality violations."
+                : ""}
             </p>
             {error && (
               <p
