@@ -1,3 +1,10 @@
+import {
+  inventoryStore,
+  type InventoryStore,
+} from "@/features/inventory/inventory-store";
+import { useDeckOwnership } from "./use-deck-ownership";
+import { missingCopies } from "./missing-copies";
+import { WishlistBadge } from "./wishlist";
 import { useQueryClient } from "@tanstack/react-query";
 import { cardQuery, printingsQuery } from "@/features/catalog/catalog-queries";
 import { cardLegality, validateLegality } from "./validate-legality";
@@ -31,14 +38,36 @@ import { DeckToast } from "./deck-toast";
 export function DecksPage({
   active,
   store = deckStore,
+  inventory = inventoryStore,
 }: {
   active: Profile;
   store?: DeckStore;
+  inventory?: InventoryStore;
 }) {
-  return <DeckList key={active.id} active={active} store={store} />;
+  return (
+    <DeckList
+      key={active.id}
+      active={active}
+      store={store}
+      inventory={inventory}
+    />
+  );
 }
-function DeckList({ active, store }: { active: Profile; store: DeckStore }) {
+function DeckList({
+  active,
+  store,
+  inventory,
+}: {
+  active: Profile;
+  store: DeckStore;
+  inventory: InventoryStore;
+}) {
   const [decks, setDecks] = useState<Deck[]>();
+  const ownership = useDeckOwnership(
+    active.id,
+    decks?.flatMap((deck) => deck.entries.map((entry) => entry.cardId)) ?? [],
+    inventory,
+  );
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -91,6 +120,14 @@ function DeckList({ active, store }: { active: Profile; store: DeckStore }) {
           </Button>
         )}
       </header>
+      {ownership.isError && (
+        <div className="panel space-y-3 bg-danger-soft">
+          <p>Ownership could not be opened. Wishlist status is unavailable.</p>
+          <Button onClick={() => void ownership.refetch()}>
+            Retry ownership
+          </Button>
+        </div>
+      )}
       {error ? (
         <section className="panel space-y-4 bg-danger-soft">
           <WarningOctagon size={32} aria-hidden="true" />
@@ -123,6 +160,11 @@ function DeckList({ active, store }: { active: Profile; store: DeckStore }) {
             <li key={deck.id}>
               <DeckTile
                 deck={deck}
+                totalMissing={
+                  ownership.data && !ownership.isError
+                    ? missingCopies(deck.entries, ownership.data).totalMissing
+                    : undefined
+                }
                 onAction={(kind, origin) => {
                   setAction({ kind, deck, origin });
                 }}
@@ -182,9 +224,11 @@ function DeckList({ active, store }: { active: Profile; store: DeckStore }) {
 }
 function DeckTile({
   deck,
+  totalMissing,
   onAction,
 }: {
   deck: Deck;
+  totalMissing?: number;
   onAction: (kind: "rename" | "delete", origin: HTMLElement | null) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -202,6 +246,9 @@ function DeckTile({
             {deck.format}
           </span>
           <DeckTileStatus deck={deck} />
+          {totalMissing !== undefined && (
+            <WishlistBadge totalMissing={totalMissing} />
+          )}
         </div>
         <p className="text-h2 font-bold tabular-nums">
           {deckCounts(deck).total}/60 <span className="label">Cards</span>

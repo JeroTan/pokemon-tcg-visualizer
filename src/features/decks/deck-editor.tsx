@@ -1,3 +1,10 @@
+import {
+  inventoryStore,
+  type InventoryStore,
+} from "@/features/inventory/inventory-store";
+import { useDeckOwnership } from "./use-deck-ownership";
+import { missingCopies } from "./missing-copies";
+import { WishlistBadge, CardsToCollect } from "./wishlist";
 import { useQueryClient } from "@tanstack/react-query";
 import { cardQuery } from "@/features/catalog/catalog-queries";
 import { useFormatLegality } from "./use-format-legality";
@@ -31,9 +38,11 @@ import { FormatSelect } from "./format-select";
 export function DeckEditor({
   active,
   store = deckStore,
+  inventory = inventoryStore,
 }: {
   active: Profile;
   store?: DeckStore;
+  inventory?: InventoryStore;
 }) {
   const { deckId = "" } = useParams();
   return (
@@ -42,6 +51,7 @@ export function DeckEditor({
       profileId={active.id}
       deckId={deckId}
       store={store}
+      inventory={inventory}
     />
   );
 }
@@ -49,13 +59,24 @@ function Editor({
   profileId,
   deckId,
   store,
+  inventory,
 }: {
   profileId: string;
   deckId: string;
   store: DeckStore;
+  inventory: InventoryStore;
 }) {
   const [deck, setDeck] = useState<Deck>();
   const queryClient = useQueryClient();
+  const ownership = useDeckOwnership(
+    profileId,
+    deck?.entries.map((entry) => entry.cardId) ?? [],
+    inventory,
+  );
+  const copies =
+    ownership.data && !ownership.isError
+      ? missingCopies(deck?.entries ?? [], ownership.data)
+      : undefined;
   const legality = useFormatLegality(
     deck?.entries ?? [],
     deck?.format ?? "standard",
@@ -266,11 +287,31 @@ function Editor({
                 <CaretDown size={20} aria-hidden="true" />
               </Button>
             </div>
-            <DeckStatus
-              violations={violations}
-              pending={legality.pending}
-              incomplete={legality.error}
-            />
+            <div className="flex flex-wrap gap-2">
+              <DeckStatus
+                violations={violations}
+                pending={legality.pending}
+                incomplete={legality.error}
+              />
+              {copies && <WishlistBadge totalMissing={copies.totalMissing} />}
+            </div>
+            <p
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="font-bold tabular-nums"
+            >
+              {copies
+                ? `Missing Copies: ${copies.totalMissing}`
+                : ownership.isError
+                  ? "Ownership could not be opened."
+                  : "Checking ownership…"}
+            </p>
+            {ownership.isError && (
+              <Button onClick={() => void ownership.refetch()}>
+                Retry ownership
+              </Button>
+            )}
             <p className="text-display font-bold tabular-nums">
               {deckCounts(deck).total}/60
               <span className="label ml-2">Cards</span>
@@ -279,6 +320,9 @@ function Editor({
               id={summaryId}
               className={`${expanded ? "block" : "hidden"} space-y-6 xl:block`}
             >
+              {copies && copies.totalMissing > 0 && (
+                <CardsToCollect entries={deck.entries} copies={copies} />
+              )}
               <DeckBreakdown deck={deck} />
               <FormatSelect
                 value={deck.format}
@@ -365,6 +409,26 @@ function Editor({
                             <p className="break-words text-ink-muted">
                               {snapshot.setName} · #{snapshot.number}
                             </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold tabular-nums">
+                              {copies
+                                ? `Own ${ownership.data?.[cardId] ?? 0} / ${qty}`
+                                : "Ownership unavailable"}
+                            </span>
+                            {copies &&
+                              (copies.entries.find(
+                                (entry) => entry.cardId === cardId,
+                              )?.missing ?? 0) > 0 && (
+                                <span className="label rounded-pill border-2 bg-danger-soft px-3 py-2 tabular-nums">
+                                  {
+                                    copies.entries.find(
+                                      (entry) => entry.cardId === cardId,
+                                    )!.missing
+                                  }{" "}
+                                  missing
+                                </span>
+                              )}
                           </div>
                           <QuantityStepper
                             label={`${snapshot.name}, ${snapshot.setId} ${snapshot.number}`}
