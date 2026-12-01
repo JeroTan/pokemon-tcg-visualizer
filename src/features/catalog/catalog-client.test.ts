@@ -223,3 +223,54 @@ it("maps attack damage and cost without dropping HP", async () => {
     ],
   });
 });
+
+it("finds the newest released physical Set in server release order, skipping future and Pocket Sets", async () => {
+  const paths: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input);
+      paths.push(url.pathname + url.search);
+      let data: unknown;
+      if (url.pathname.endsWith("series/tcgp"))
+        data = { sets: [{ id: "pocket" }] };
+      else if (url.pathname.endsWith("/sets")) {
+        expect(url.searchParams.get("sort:field")).toBe("releaseDate");
+        expect(url.searchParams.get("sort:order")).toBe("DESC");
+        data = [
+          { id: "future" },
+          { id: "pocket" },
+          { id: "latest" },
+          { id: "old" },
+        ];
+      } else
+        data = {
+          releaseDate: url.pathname.endsWith("future")
+            ? "2999-01-01"
+            : "2020-01-01",
+          cardCount: { total: 120 },
+        };
+      return new Response(JSON.stringify(data));
+    }),
+  );
+  expect(await createCatalogClient().newestReleasedSet()).toEqual({
+    id: "latest",
+    total: 120,
+  });
+  expect(
+    paths.some(
+      (path) => path.endsWith("/sets/pocket") || path.endsWith("/sets/old"),
+    ),
+  ).toBe(false);
+});
+it("turns a network exception into plain recovery copy", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }),
+  );
+  await expect(
+    createCatalogClient().searchCards({ name: "Pikachu" }),
+  ).rejects.toThrow("Check your connection and try again");
+});

@@ -86,13 +86,13 @@ test("Deck checks accept old Boss's Orders, reject a G-only Card, re-check a For
   const user = userEvent.setup();
   await screen.findByRole("heading", { name: "Legality" });
   await user.click(screen.getByRole("button", { name: "Show summary" }));
-  const status = screen.getByRole("status", { name: "Deck checks" });
+  const status = screen.getByRole("region", { name: "Deck checks" });
   await waitFor(() =>
     expect(status).toHaveTextContent(`L1/L2: ${rotated.name}`),
   );
   expect(status).not.toHaveTextContent("L1/L2: Boss's Orders");
   expect(
-    within(status).getByRole("link", { name: "Go to sv01-081" }),
+    within(status).getByRole("link", { name: "Go to Miraidon ex, Scarlet & Violet 081" }),
   ).toBeVisible();
   await user.selectOptions(screen.getByRole("combobox", { name: /^Format/ }), "expanded");
   await waitFor(() =>
@@ -165,13 +165,17 @@ test("offline Deck checks keep Construction accurate and don't announce provisio
     "bg-bg-subtle",
   );
   const live = screen.getByRole("status", { name: "Deck check updates" });
-  expect(live).toHaveTextContent("Deck checks: Construction: You have 1 card.");
+  await waitFor(() =>
+    expect(live).toHaveTextContent(
+      "Deck checks: Construction: You have 1 card.",
+    ),
+  );
   expect(live).toHaveTextContent(
     "Format legality: Couldn’t check Miraidon ex.",
   );
   expect(live).not.toHaveTextContent("L1/L2:");
   await userEvent.click(screen.getByRole("button", { name: "Show summary" }));
-  const checks = screen.getByRole("status", { name: "Deck checks" });
+  const checks = screen.getByRole("region", { name: "Deck checks" });
   expect(checks).toHaveTextContent("Couldn’t check Miraidon ex");
   expect(checks).not.toHaveTextContent("L1/L2:");
 });
@@ -214,14 +218,16 @@ test("one failed Card Name lookup leaves other Card Names checked", async () => 
   );
   await screen.findByText("CHECKS INCOMPLETE");
   await userEvent.click(screen.getByRole("button", { name: "Show summary" }));
-  const checks = screen.getByRole("status", { name: "Deck checks" });
+  const checks = screen.getByRole("region", { name: "Deck checks" });
   await waitFor(() => expect(checks).toHaveTextContent("L1/L2: Miraidon ex"));
   expect(checks).toHaveTextContent("Couldn’t check Boss's Orders");
   expect(checks).not.toHaveTextContent("L1/L2: Boss's Orders");
-  expect(
-    screen.getByRole("status", { name: "Deck check updates" }).textContent,
-  ).toBe(
-    "Deck checks: Construction: You have 2 cards. Add 58 cards to reach 60. Format legality: L1/L2: Miraidon ex is not legal in Standard (2026 rotation, effective 2026-04-10). No legal printing of this exact Pokémon was found. Illegal printings: sv01-081. Couldn’t check Boss's Orders.",
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Deck check updates" }),
+    ).toHaveTextContent(
+      "Deck checks: Construction: You have 2 cards. Add 58 cards to reach 60. Format legality: L1/L2: Miraidon ex is not legal in Standard (2026 rotation, effective 2026-04-10). No legal printing of this exact Pokémon was found. Illegal printings: sv01-081. Couldn’t check Boss's Orders.",
+    ),
   );
 });
 

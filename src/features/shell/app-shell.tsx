@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Archive, BookOpenText, Cards, List, Stack } from "@phosphor-icons/react";
+import {
+  Archive,
+  BookOpenText,
+  Cards,
+  List,
+  Stack,
+} from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +20,8 @@ import type { Profile } from "@/features/profiles/profile-store";
 import { profileStore } from "@/features/profiles/profile-store";
 import { cn } from "@/lib/utils";
 
+import { Wordmark } from "./wordmark";
+
 const sections = [
   { path: "/inventory", name: "Inventory", icon: Archive },
   { path: "/cards", name: "All Cards", icon: Cards },
@@ -21,40 +29,6 @@ const sections = [
   { path: "/how-to", name: "How to", icon: BookOpenText },
 ];
 
-export function Wordmark() {
-  return (
-    <span className="wordmark min-w-0">
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        className="shrink-0"
-        aria-hidden="true"
-      >
-        <circle
-          cx="14"
-          cy="14"
-          r="12"
-          fill="var(--blue-600)"
-          stroke="var(--ink)"
-          strokeWidth="3"
-        />
-        <path d="M2 14h24" stroke="var(--ink)" strokeWidth="3" />
-        <circle
-          cx="14"
-          cy="14"
-          r="4"
-          fill="var(--accent)"
-          stroke="var(--ink)"
-          strokeWidth="3"
-        />
-      </svg>
-      <span className="min-w-0 truncate">
-        POKÉ·TCG<span className="wordmark-subtitle"> VISUALIZER</span>
-      </span>
-    </span>
-  );
-}
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -98,7 +72,21 @@ export function AppShell({
     // Move focus to the page title on route changes only, never on initial load.
     if (previousPathname.current === location.pathname) return;
     previousPathname.current = location.pathname;
-    if (!drawer) document.getElementById("page-title")?.focus();
+    if (drawer) return;
+    const focusTitle = () => {
+      const title = document.getElementById("page-title");
+      if (!title?.getClientRects().length) return false;
+      title.focus();
+      return true;
+    };
+    if (focusTitle()) return;
+    // Lazy routes may not have committed their heading when navigation starts.
+    const observer = new MutationObserver(() => {
+      if (focusTitle()) observer.disconnect();
+    });
+    const content = document.getElementById("content");
+    if (content) observer.observe(content, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [location.pathname, drawer]);
 
   useEffect(() => {
@@ -189,7 +177,15 @@ export function AppShell({
         </aside>
         <main id="content" className="min-w-0 p-4 md:p-6 xl:p-8">
           <div className="mx-auto max-w-content">
-            <Outlet />
+            <Suspense
+              fallback={
+                <p role="status" className="panel bg-bg-subtle">
+                  Opening the page…
+                </p>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

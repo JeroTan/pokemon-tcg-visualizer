@@ -57,6 +57,7 @@ function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
 
 export function DeckChecks({
   violations,
+  announce = true,
   updated = "date not supplied",
   pendingNames = [],
   incompleteNames = [],
@@ -65,6 +66,7 @@ export function DeckChecks({
   cardNames = {},
 }: {
   violations: readonly Violation[];
+  announce?: boolean;
   updated?: string;
   pendingNames?: string[];
   incompleteNames?: string[];
@@ -77,10 +79,10 @@ export function DeckChecks({
     <section className="space-y-3 border-t pt-4">
       <h2 className="text-h3">Deck checks</h2>
       <div
-        role="status"
+        role={announce ? "status" : "region"}
         aria-label="Deck checks"
-        aria-live="polite"
-        aria-atomic="true"
+        aria-live={announce ? "polite" : "off"}
+        aria-atomic={announce ? true : undefined}
         className="space-y-4"
       >
         {(["construction", "legality"] as const).map((kind) => {

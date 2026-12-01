@@ -32,13 +32,13 @@ export function DeckBreakdown({
               : "flex items-center gap-3 rounded-panel border border-ink bg-surface p-3"
           }
         >
-          {!compact && (
-            <Icon size={32} className="shrink-0" aria-hidden="true" />
-          )}
-          <div>
-            <dt className="label break-words">{name}</dt>
-            <dd className="font-bold tabular-nums">{counts[name]}</dd>
-          </div>
+          <dt className="label flex items-center gap-3 break-words">
+            {!compact && (
+              <Icon size={32} className="shrink-0" aria-hidden="true" />
+            )}
+            {name}
+          </dt>
+          <dd className="font-bold tabular-nums">{counts[name]}</dd>
         </div>
       ))}
     </dl>

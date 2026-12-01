@@ -54,7 +54,25 @@ test("Decks persist, rename, change Format, delete with Undo and stay scoped to 
   await expect(page.getByRole("combobox", { name: /^Format/ })).toHaveValue(
     "expanded",
   );
-  await expect(page).toHaveTitle("Lugia Expanded | Poké·TCG Visualizer");
+  await expect(page).toHaveTitle(
+    "Lugia Expanded · Decks | Poké·TCG Visualizer",
+  );
+  expect(
+    await page.evaluate(() => {
+      const cards = document.getElementById("deck-cards")!.closest("section")!;
+      const summary = document.querySelector('[aria-label="Deck summary"]')!;
+      return Boolean(
+        cards.compareDocumentPosition(summary) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }),
+  ).toBe(true);
+  await page.goto("./#/how-to/energy");
+  await expect(page).toHaveTitle("How to | Poké·TCG Visualizer");
+  await page.goto(deckUrl);
+  await expect(page).toHaveTitle(
+    "Lugia Expanded · Decks | Poké·TCG Visualizer",
+  );
   await page.screenshot({
     path: testInfo.outputPath("deck-editor-1280.png"),
     fullPage: true,

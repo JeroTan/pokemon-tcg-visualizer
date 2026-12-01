@@ -69,7 +69,9 @@ test("lists only owned Cards with OWNED · N, full colour, and totals of Cards a
   expect(screen.getByText("Blastoise")).toBeVisible();
   expect(screen.queryByText("Professor Research")).toBeNull();
   // totals: sum of Owned Quantities + number of entries
-  expect(screen.getByRole("status")).toHaveTextContent("3 Cards · 2 printings");
+  expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+    "3 Cards · 2 printings",
+  );
   expect(screen.getByText("OWNED · 2")).toBeVisible();
   expect(screen.getByText("OWNED · 1")).toBeVisible();
   // owned Cards are never greyed out on this screen
@@ -131,7 +133,9 @@ test("empty Inventory explains itself and links to All Cards", async () => {
   ).toBeVisible();
   const action = screen.getByRole("link", { name: "Browse All Cards" });
   expect(action).toHaveAttribute("href", "/cards");
-  expect(screen.getByRole("status")).toHaveTextContent("0 Cards · 0 printings");
+  expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+    "0 Cards · 0 printings",
+  );
 });
 
 test("Switching Profile shows that Profile's Inventory immediately", async () => {
@@ -150,12 +154,16 @@ test("Switching Profile shows that Profile's Inventory immediately", async () =>
   );
   const view = render(app("ash"));
   expect(await screen.findByText("Charizard")).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("2 Cards · 1 printing");
+  expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+    "2 Cards · 1 printing",
+  );
   // switch Active Profile: that Profile's own Inventory replaces it immediately
   view.rerender(app("misty"));
   expect(await screen.findByText("Professor Research")).toBeVisible();
   await waitFor(() => expect(screen.queryByText("Charizard")).toBeNull());
-  expect(screen.getByRole("status")).toHaveTextContent("3 Cards · 1 printing");
+  expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+    "3 Cards · 1 printing",
+  );
   expect(screen.getByText("OWNED · 3")).toBeVisible();
 });
 
