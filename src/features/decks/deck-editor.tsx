@@ -20,6 +20,9 @@ import {
 } from "./deck-store";
 import { deckCounts } from "./deck-counts";
 import { DeckBreakdown } from "./deck-summary";
+import { validateConstruction } from "./validate-construction";
+import { DeckChecks, DeckStatus } from "./deck-checks";
+import { cardRowId } from "./deck-row-id";
 import { FormatSelect } from "./format-select";
 
 export function DeckEditor({
@@ -138,6 +141,7 @@ function Editor({
       if (mounted.current) setBusy(false);
     }
   }
+  const violations = deck ? validateConstruction(deck.entries) : [];
   return (
     <div className="space-y-8">
       <Button asChild>
@@ -199,6 +203,7 @@ function Editor({
                 <CaretDown size={20} aria-hidden="true" />
               </Button>
             </div>
+            <DeckStatus violations={violations} />
             <p className="text-display font-bold tabular-nums">
               {deckCounts(deck).total}/60
               <span className="label ml-2">Cards</span>
@@ -215,10 +220,7 @@ function Editor({
                 }}
                 disabled={busy}
               />
-              <section className="space-y-3 border-t pt-4">
-                <h3>Deck checks</h3>
-                <p className="text-ink-muted">No checks to show yet.</p>
-              </section>
+              <DeckChecks violations={violations} />
             </div>
             <p
               role="status"
@@ -226,6 +228,17 @@ function Editor({
               className={saved ? "text-ink-muted" : "sr-only"}
             >
               {saved}
+            </p>
+            <p
+              role="status"
+              aria-label="Construction check updates"
+              aria-live="polite"
+              className={expanded ? "hidden" : "sr-only xl:hidden"}
+            >
+              Construction checks:{" "}
+              {violations.length
+                ? violations.map((violation) => violation.message).join(" ")
+                : "No Construction violations."}
             </p>
             {error && (
               <p
@@ -237,7 +250,7 @@ function Editor({
             )}
           </aside>
           <section className="panel space-y-6 bg-surface">
-            <h2 ref={cardsHeading} tabIndex={-1}>
+            <h2 id="deck-cards" ref={cardsHeading} tabIndex={-1}>
               Cards in this Deck
             </h2>
             {deck.entries.length ? (
@@ -252,6 +265,8 @@ function Editor({
                       {entries.map(({ cardId, snapshot, qty }) => (
                         <li
                           key={cardId}
+                          id={cardRowId(cardId)}
+                          tabIndex={-1}
                           data-card-id={cardId}
                           className="flex flex-wrap items-center gap-4 rounded-panel border-2 bg-bg-subtle p-4"
                         >
@@ -286,10 +301,10 @@ function Editor({
                 <Cards size={32} className="mb-4" aria-hidden="true" />
                 <h3>No Cards yet</h3>
                 <p className="mt-3 text-ink-muted">
-                  Explore Inventory to plan your next Deck.
+                  Explore All Cards to plan your next Deck.
                 </p>
                 <Button asChild className="mt-6">
-                  <Link to="/inventory">Browse Inventory</Link>
+                  <Link to="/cards">Browse All Cards</Link>
                 </Button>
               </div>
             )}

@@ -1,3 +1,5 @@
+import { DeckStatus } from "./deck-checks";
+import { validateConstruction } from "./validate-construction";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -195,9 +197,7 @@ function DeckTile({
           <span className="label rounded-pill border-2 bg-blue-300 px-3 py-2">
             {deck.format}
           </span>
-          <span className="label rounded-pill border-2 bg-bg-subtle px-3 py-2">
-            <span className="sr-only">Status: </span>—
-          </span>
+          <DeckStatus violations={validateConstruction(deck.entries)} />
         </div>
         <p className="text-h2 font-bold tabular-nums">
           {deckCounts(deck).total}/60 <span className="label">Cards</span>

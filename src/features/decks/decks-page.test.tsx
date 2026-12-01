@@ -51,3 +51,43 @@ test("renames a Deck, confirms deletion with Cancel focused, and restores it wit
     expect(await store.listDecks(ash.id)).toHaveLength(1),
   );
 });
+
+test("Deck tiles show their Construction status", async () => {
+  const store = createDeckStore(`page-${crypto.randomUUID()}`);
+  await store.createDeck(ash.id, { name: "Draft Deck", format: "standard" });
+  const valid = await store.createDeck(ash.id, {
+    name: "Valid Deck",
+    format: "standard",
+  });
+  await store.addCard(valid.id, {
+    id: "pikachu",
+    name: "Pikachu",
+    category: "Pokemon",
+    stage: "Basic",
+    setId: "sv01",
+    localId: "1",
+  });
+  await store.addCard(
+    valid.id,
+    {
+      id: "fire",
+      name: "Fire Energy",
+      category: "Energy",
+      energyType: "Normal",
+      setId: "sv01",
+      localId: "2",
+    },
+    59,
+  );
+  render(
+    <MemoryRouter>
+      <DecksPage active={ash} store={store} />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: /Draft Deck/ }),
+  ).toHaveTextContent("DRAFT · 2");
+  expect(screen.getByRole("link", { name: /Valid Deck/ })).toHaveTextContent(
+    "VALID",
+  );
+});
