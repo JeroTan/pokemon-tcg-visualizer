@@ -96,7 +96,6 @@ export function ProfileSwitcher({
         <PopoverTrigger asChild>
           <Button
             ref={trigger}
-            aria-label={`Active Profile: ${active.name}. Switch profile`}
             className="h-11 min-w-0 max-w-[min(240px,38vw)] gap-2 px-3 py-0"
             aria-haspopup="dialog"
           >
@@ -108,7 +107,8 @@ export function ProfileSwitcher({
             </span>
             <span className="truncate normal-case tracking-normal">
               {active.name}
-            </span>
+            </span>{" "}
+            <span className="sr-only"> Switch profile</span>
             <CaretDown size={20} className="shrink-0" aria-hidden="true" />
           </Button>
         </PopoverTrigger>

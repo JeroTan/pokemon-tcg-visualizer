@@ -626,7 +626,7 @@ test("ownership greys only art, view mode resets, and I own 2 persists and stays
   await page.reload();
   await expect(tile.getByText("OWNED · 2", { exact: true })).toBeVisible();
   await expect(tile.getByRole("img")).toHaveCSS("filter", "none");
-  const switcher = page.getByRole("button", { name: /Active Profile:/ });
+  const switcher = page.getByRole("button", { name: /Switch profile/ });
   await switcher.click();
   await page
     .getByRole("button", { name: "Create profile", exact: true })

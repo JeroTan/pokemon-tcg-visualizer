@@ -16,8 +16,9 @@ const expandedEntries = new Map<string, boolean>();
 /** Only the compact row sticks; the full desktop panel stays in document flow. */
 export function CatalogFilterShell({
   count,
+  compact = false,
   ...filters
-}: ComponentProps<typeof FilterBar> & { count: string }) {
+}: ComponentProps<typeof FilterBar> & { count: string; compact?: boolean }) {
   const { key } = useLocation();
   const [open, setOpen] = useState(() => expandedEntries.get(key) ?? false);
   const [drawer, setDrawer] = useState(false);
@@ -28,6 +29,7 @@ export function CatalogFilterShell({
       expandedEntries.delete(expandedEntries.keys().next().value!);
   }, [key, open]);
   useLayoutEffect(() => {
+    if (compact) return;
     const root = document.documentElement;
     const update = () => {
       const height =
@@ -47,7 +49,19 @@ export function CatalogFilterShell({
       root.classList.remove("catalog-scrolling");
       root.style.removeProperty("--catalog-sticky-height");
     };
-  }, []);
+  }, [compact]);
+  if (compact)
+    return (
+      <div className="space-y-3">
+        <FilterBar {...filters} searchOnly />
+        <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Sliders size={20} aria-hidden="true" />
+          Filters
+        </Button>
+        {open && <FilterBar {...filters} hideSearch landmark={false} />}
+        <p className="font-bold tabular-nums">{count}</p>
+      </div>
+    );
   return (
     <>
       <div ref={bar} className="catalog-compact-bar">
@@ -70,7 +84,11 @@ export function CatalogFilterShell({
                 Filters
               </Button>
             </DialogTrigger>
-            <DialogContent drawer closeLabel="Close filters" className="w-[min(480px,calc(100%-24px))]">
+            <DialogContent
+              drawer
+              closeLabel="Close filters"
+              className="w-[min(480px,calc(100%-24px))]"
+            >
               <DialogTitle className="mb-2 pr-12 text-h2 font-bold">
                 Filters
               </DialogTitle>
