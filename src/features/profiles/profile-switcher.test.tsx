@@ -22,7 +22,7 @@ test("searches and switches Profiles by keyboard, creates another, and restores 
     );
   }
   render(<Harness />);
-  const trigger = screen.getByRole("button", { name: /^Ash\s*Switch profile$/ });
+  const trigger = screen.getByRole("button", { name: /^Ash\s+Switch profile$/ });
   await user.click(trigger);
   const search = screen.getByRole("combobox", { name: "Search profiles" });
   expect(search).toHaveFocus();
@@ -35,7 +35,7 @@ test("searches and switches Profiles by keyboard, creates another, and restores 
   );
   expect(screen.getByRole("option", { name: "Misty" })).toBeVisible();
   await user.keyboard("{ArrowDown}{Enter}");
-  await screen.findByRole("button", { name: /^Misty\s*Switch profile$/ });
+  await screen.findByRole("button", { name: /^Misty\s+Switch profile$/ });
   expect((await store.getActive())?.name).toBe("Misty");
   await waitFor(() => expect(trigger).toHaveFocus());
   await user.click(trigger);
@@ -52,7 +52,7 @@ test("searches and switches Profiles by keyboard, creates another, and restores 
   await user.clear(field);
   await user.type(field, "Brock");
   await user.click(screen.getByRole("button", { name: "Create profile" }));
-  await screen.findByRole("button", { name: /^Brock\s*Switch profile$/ });
+  await screen.findByRole("button", { name: /^Brock\s+Switch profile$/ });
   expect((await store.getActive())?.name).toBe("Brock");
   await waitFor(() => expect(trigger).toHaveFocus());
 });

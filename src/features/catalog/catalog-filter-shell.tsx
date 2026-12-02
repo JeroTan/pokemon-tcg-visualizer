@@ -58,7 +58,7 @@ export function CatalogFilterShell({
           <Sliders size={20} aria-hidden="true" />
           Filters
         </Button>
-        {open && <FilterBar {...filters} hideSearch />}
+        {open && <FilterBar {...filters} hideSearch landmark={false} />}
         <p className="font-bold tabular-nums">{count}</p>
       </div>
     );

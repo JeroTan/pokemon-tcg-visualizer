@@ -11,8 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cardQuery } from "@/features/catalog/catalog-queries";
 import { useFormatLegality } from "./use-format-legality";
 import {
-  lazy,
-  Suspense,
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -45,7 +44,7 @@ import { DeckChecks, DeckStatus } from "./deck-checks";
 import { cardRowId } from "./deck-row-id";
 import { FormatSelect } from "./format-select";
 
-const AddCardsPanel = lazy(() => import("./add-cards-panel"));
+import AddCardsPanel from "./add-cards-panel";
 
 const desktopQuery = "(min-width: 1280px)";
 function subscribeDesktop(callback: () => void) {
@@ -95,13 +94,26 @@ function Editor({
     isDesktop,
     () => false,
   );
-  const dropQueue = useRef(Promise.resolve());
-  const pendingDrops = useRef(0);
+  const mutationQueue = useRef(Promise.resolve());
+  const pendingMutations = useRef(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const panelTrigger = useRef<HTMLButtonElement>(null);
-  const [resultMessage, setResultMessage] = useState("");
+  const [resultMessage, setResultMessage] = useState({ text: "", serial: 0 });
+  const reportMessage = useCallback(
+    (text: string) =>
+      setResultMessage((current) => ({ text, serial: current.serial + 1 })),
+    [],
+  );
   const [deck, setDeck] = useState<Deck>();
-  const [announcement, setAnnouncement] = useState({ saved: "", checks: "" });
+  const [announcement, setAnnouncement] = useState({
+    saved: "",
+    checks: "",
+    message: "",
+  });
+  const lastSavedAnnounced = useRef(0);
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const queryClient = useQueryClient();
   const ownership = useDeckOwnership(
     profileId,
@@ -121,7 +133,7 @@ function Editor({
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState("");
+  const [saved, setSaved] = useState({ text: "", serial: 0 });
   const mounted = useRef(true);
   const summaryId = useId();
   const cardsHeading = useRef<HTMLHeadingElement>(null);
@@ -157,148 +169,130 @@ function Editor({
     if (!loaded) return;
     document.title = `${deck?.name ?? (error ? "Deck" : "Deck not found")} · Decks | Poké·TCG Visualizer`;
   }, [deck?.name, loaded, error, location.key]);
-  async function changeFormat(format: Format) {
-    if (!deck || busy) return;
+  function mutate(
+    change: (current: Deck) => Promise<Deck>,
+    message: (updated: Deck) => string,
+    failure: string,
+    after?: () => void,
+  ): Promise<boolean> {
+    if (!deck) return Promise.resolve(false);
+    pendingMutations.current++;
     setBusy(true);
     setError("");
-    setSaved("");
-    try {
-      const updated = await store.setFormat(deck.id, format);
-      if (mounted.current) {
-        setDeck(updated);
-        setSaved(
-          `Format saved: ${format === "standard" ? "Standard" : "Expanded"}.`,
-        );
-      }
-    } catch {
-      if (mounted.current)
-        setError("The Format could not be saved. Try again.");
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  }
-  async function changeQuantity(cardId: string, qty: number) {
-    if (!deck || busy) return;
-    const entry = deck.entries.find((entry) => entry.cardId === cardId);
-    if (!entry) return;
-    const restoreFocus =
-      document.activeElement?.closest("li")?.dataset.cardId === cardId;
-    setBusy(true);
-    setError("");
-    setSaved("");
-    try {
-      const updated = await store.setQuantity(deck.id, cardId, qty);
-      if (mounted.current) {
-        setDeck(updated);
-        const label = `${entry.snapshot.name}, ${entry.snapshot.setId} ${entry.snapshot.number}`;
-        setSaved(
-          qty === 0
-            ? `Removed ${label} from this Deck.`
-            : `${label}: ${qty} ${qty === 1 ? "copy" : "copies"} saved.`,
-        );
-        if (qty === 0 && restoreFocus) cardsHeading.current?.focus();
-      }
-    } catch {
-      if (mounted.current)
-        setError("The quantity could not be saved. Try again.");
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  }
-  async function panelQuantity(card: Card, qty: number) {
-    if (!deck || busy) return;
-    setBusy(true);
-    setError("");
-    setSaved("");
-    try {
-      const current =
-        deck.entries.find((entry) => entry.cardId === card.id)?.qty ?? 0;
-      const updated =
-        qty > current
-          ? await store.addCard(deck.id, card, qty - current)
-          : await store.setQuantity(deck.id, card.id, qty);
-      if (mounted.current) {
-        setDeck(updated);
-        setSaved(
-          `${qty > current ? "Added" : "Removed"} ${card.name}, now ${qty} in deck.`,
-        );
-      }
-    } catch {
-      if (mounted.current)
-        setError("The quantity could not be saved. Try again.");
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  }
-  function dropCard(card: Card) {
-    if (!deck) return;
-    const id = deck.id;
-    pendingDrops.current++;
-    setBusy(true);
-    setError("");
-    setSaved("");
-    // Each gesture gets one atomic increment. Do not discard a drop while a
-    // previous save is pending, or calculate increments from a stale render.
-    dropQueue.current = dropQueue.current.then(async () => {
+    setSaved((current) => ({ ...current, text: "" }));
+    const result = mutationQueue.current.then(async () => {
       try {
-        const updated = await store.addCard(id, card);
+        const current = await store.getDeck(profileId, deckId);
+        if (!current) throw new Error("Deck unavailable");
+        const updated = await change(current);
         if (mounted.current) {
           setDeck(updated);
-          const qty = updated.entries.find(
-            (entry) => entry.cardId === card.id,
-          )!.qty;
-          setSaved(`Added ${card.name}, now ${qty} in deck.`);
+          setSaved((current) => ({
+            text: message(updated),
+            serial: current.serial + 1,
+          }));
+          after?.();
         }
+        return true;
       } catch {
-        if (mounted.current)
-          setError("The quantity could not be saved. Try again.");
+        if (mounted.current) setError(failure);
+        return false;
       } finally {
-        pendingDrops.current--;
-        if (mounted.current && pendingDrops.current === 0) setBusy(false);
+        pendingMutations.current--;
+        if (mounted.current) setBusy(pendingMutations.current > 0);
       }
     });
+    // Every editor write shares this queue, including format, refresh and drops.
+    mutationQueue.current = result.then(() => undefined);
+    return result;
+  }
+  function changeFormat(format: Format) {
+    return mutate(
+      (current) => store.setFormat(current.id, format),
+      () => `Format saved: ${format === "standard" ? "Standard" : "Expanded"}.`,
+      "The Format could not be saved. Try again.",
+    );
+  }
+  function changeQuantity(cardId: string, qty: number) {
+    const entry = deck?.entries.find((entry) => entry.cardId === cardId);
+    if (!entry) return Promise.resolve(false);
+    const restoreFocus =
+      document.activeElement?.closest("li")?.dataset.cardId === cardId;
+    const label = `${entry.snapshot.name}, ${entry.snapshot.setId} ${entry.snapshot.number}`;
+    return mutate(
+      (current) => store.setQuantity(current.id, cardId, qty),
+      () =>
+        qty === 0
+          ? `Removed ${label} from this Deck.`
+          : `${label}: ${qty} ${qty === 1 ? "copy" : "copies"} saved.`,
+      "The quantity could not be saved. Try again.",
+      () => {
+        if (qty === 0 && restoreFocus) cardsHeading.current?.focus();
+      },
+    );
+  }
+  function panelQuantity(card: Card, qty: number) {
+    const previous =
+      deck?.entries.find((entry) => entry.cardId === card.id)?.qty ?? 0;
+    const delta = qty - previous;
+    return mutate(
+      (current) =>
+        delta > 0
+          ? store.addCard(current.id, card, delta)
+          : store.setQuantity(
+              current.id,
+              card.id,
+              Math.max(
+                0,
+                (current.entries.find((entry) => entry.cardId === card.id)
+                  ?.qty ?? 0) + delta,
+              ),
+            ),
+      (updated) =>
+        `${delta > 0 ? "Added" : "Removed"} ${card.name}, now ${updated.entries.find((entry) => entry.cardId === card.id)?.qty ?? 0} in deck.`,
+      "The quantity could not be saved. Try again.",
+    );
+  }
+  function dropCard(card: Card) {
+    void mutate(
+      (current) => store.addCard(current.id, card),
+      (updated) =>
+        `Added ${card.name}, now ${updated.entries.find((entry) => entry.cardId === card.id)!.qty} in deck.`,
+      "The quantity could not be saved. Try again.",
+    );
   }
   function closePanel() {
     setPanelOpen(false);
-    setResultMessage("");
+    reportMessage("");
     requestAnimationFrame(() => panelTrigger.current?.focus());
   }
-  async function refreshCards() {
-    if (!deck || busy) return;
-    setBusy(true);
-    setError("");
-    setSaved("");
-    try {
-      await queryClient.invalidateQueries({
-        queryKey: ["catalog", "card"],
-        refetchType: "none",
-      });
-      // Fetch everything first so failures leave the saved Deck unchanged.
-      const cards = await Promise.all(
-        deck.entries.map((e) =>
-          queryClient.fetchQuery({ ...cardQuery(e.cardId), staleTime: 0 }),
-        ),
-      );
-      await queryClient.invalidateQueries({
-        queryKey: ["catalog", "printing-ids"],
-        refetchType: "none",
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["catalog", "printings"],
-      });
-      const updated = await store.refreshSnapshots(deck.id, cards);
-      if (mounted.current) {
-        setDeck(updated);
-        setSaved("Card data refreshed.");
-      }
-    } catch {
-      if (mounted.current)
-        setError(
-          "Card data could not be refreshed. Your saved snapshots are unchanged. Try again.",
+  function refreshCards() {
+    return mutate(
+      async (current) => {
+        await queryClient.invalidateQueries({
+          queryKey: ["catalog", "card"],
+          refetchType: "none",
+        });
+        const cards = await Promise.all(
+          current.entries.map((entry) =>
+            queryClient.fetchQuery({
+              ...cardQuery(entry.cardId),
+              staleTime: 0,
+            }),
+          ),
         );
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
+        await queryClient.invalidateQueries({
+          queryKey: ["catalog", "printing-ids"],
+          refetchType: "none",
+        });
+        await queryClient.invalidateQueries({
+          queryKey: ["catalog", "printings"],
+        });
+        return store.refreshSnapshots(current.id, cards);
+      },
+      () => "Card data refreshed.",
+      "Card data could not be refreshed. Your saved snapshots are unchanged. Try again.",
+    );
   }
   const violations = deck
     ? [...validateConstruction(deck.entries), ...legality.violations]
@@ -333,29 +327,56 @@ function Editor({
     legalityAnnouncement,
   ].join(" ");
   useEffect(() => {
-    if (!deck) return;
+    clearTimeout(announceTimer.current);
+    const timer = setTimeout(() => {
+      const freshSaved =
+        saved.text && saved.serial !== lastSavedAnnounced.current
+          ? saved.text
+          : "";
+      lastSavedAnnounced.current = saved.serial;
+      setAnnouncement({
+        saved: freshSaved,
+        checks: checksMessage,
+        message: "",
+      });
+    }, 300);
+    announceTimer.current = timer;
+    return () => clearTimeout(timer);
+  }, [saved, checksMessage]);
+  useEffect(() => {
+    if (!panelOpen || !resultMessage.text) return;
+    clearTimeout(announceTimer.current);
     const timer = setTimeout(
-      () => setAnnouncement({ saved, checks: checksMessage }),
+      () =>
+        setAnnouncement({ saved: "", checks: "", message: resultMessage.text }),
       300,
     );
+    announceTimer.current = timer;
     return () => clearTimeout(timer);
-  }, [deck, saved, checksMessage]);
+  }, [resultMessage, panelOpen]);
   const liveRegion = (
     <div
       role="status"
       aria-label="Deck check updates"
       aria-live="polite"
       aria-atomic="true"
-      className={announcement.saved ? "text-ink-muted" : "sr-only"}
+      className={
+        announcement.saved
+          ? !desktop && panelOpen
+            ? "text-ink"
+            : "text-ink-muted"
+          : "sr-only"
+      }
     >
       <span>{announcement.saved}</span>
-      <span className="sr-only"> {panelOpen ? resultMessage : ""}</span>
-      <span className="sr-only"> {announcement.checks}</span>
+      <span className="sr-only">
+        {announcement.message || announcement.checks}
+      </span>
     </div>
   );
   const summaryPanel = deck ? (
     <aside
-      className="panel space-y-6 bg-blue-100 xl:sticky xl:top-[calc(var(--nav-height)+24px)] xl:max-h-[calc(100dvh-var(--nav-height)-48px)] xl:overflow-y-auto"
+      className={`panel space-y-6 bg-blue-100 ${panelOpen ? "" : "xl:sticky xl:top-[calc(var(--nav-height)+24px)] xl:max-h-[calc(100dvh-var(--nav-height)-48px)] xl:overflow-y-auto"}`}
       aria-label="Deck summary"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -431,7 +452,7 @@ function Editor({
           )}
         />
       </div>
-      {error && (
+      {error && !panelOpen && (
         <p
           role="alert"
           className="rounded-field border border-danger bg-danger-soft p-3"
@@ -500,7 +521,7 @@ function Editor({
                       disabled={busy}
                       announce={false}
                       onChange={(next) => {
-                        void changeQuantity(cardId, next);
+                        return changeQuantity(cardId, next);
                       }}
                     />
                   </li>
@@ -524,7 +545,7 @@ function Editor({
     </DeckDropZone>
   ) : null;
   return (
-    <DeckCardDrag onAdd={dropCard} onMessage={setResultMessage}>
+    <DeckCardDrag onAdd={dropCard} onMessage={reportMessage}>
       <div className="space-y-8">
         <Button asChild>
           <Link to="/decks">
@@ -539,7 +560,7 @@ function Editor({
           <Button
             ref={panelTrigger}
             aria-expanded={panelOpen}
-            onClick={() => setPanelOpen(true)}
+            onClick={() => (panelOpen ? closePanel() : setPanelOpen(true))}
           >
             Add cards
           </Button>
@@ -587,20 +608,19 @@ function Editor({
                       {cardsPanel}
                       {summaryPanel}
                     </div>
-                    <Suspense fallback={<p>Opening Add cards…</p>}>
+                    <>
                       <AddCardsPanel
                         deck={deck}
                         inventory={inventory}
                         desktop
                         busy={busy}
+                        error={error}
                         onClose={closePanel}
-                        onQuantity={(card, qty) =>
-                          void panelQuantity(card, qty)
-                        }
-                        onResultMessage={setResultMessage}
+                        onQuantity={panelQuantity}
+                        onResultMessage={reportMessage}
                         liveRegion={liveRegion}
                       />
-                    </Suspense>
+                    </>
                   </>
                 ) : (
                   <>
@@ -614,18 +634,19 @@ function Editor({
                 {summaryPanel}
                 {cardsPanel}
                 {panelOpen && (
-                  <Suspense fallback={<p>Opening Add cards…</p>}>
+                  <>
                     <AddCardsPanel
                       deck={deck}
                       inventory={inventory}
                       desktop={false}
                       busy={busy}
+                      error={error}
                       onClose={closePanel}
-                      onQuantity={(card, qty) => void panelQuantity(card, qty)}
-                      onResultMessage={setResultMessage}
+                      onQuantity={panelQuantity}
+                      onResultMessage={reportMessage}
                       liveRegion={liveRegion}
                     />
-                  </Suspense>
+                  </>
                 )}
               </>
             )}

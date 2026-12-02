@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/input";
@@ -13,12 +13,16 @@ export function QuantityStepper({
 }: {
   label: string;
   value: number;
-  onChange: (value: number) => void;
+  onChange: (value: number) => void | Promise<boolean>;
   min?: number;
   disabled?: boolean;
   announce?: boolean;
 }) {
   const id = useId();
+  const savedValue = useRef(value);
+  useEffect(() => {
+    savedValue.current = value;
+  }, [value]);
   const [draft, setDraft] = useState(String(value));
   const [previous, setPrevious] = useState(value);
   const [error, setError] = useState("");
@@ -26,7 +30,7 @@ export function QuantityStepper({
     setPrevious(value);
     setDraft(String(value));
   }
-  function change(next: number) {
+  async function change(next: number) {
     if (disabled) return;
     if (!Number.isSafeInteger(next) || next < min) {
       setError(`Use a whole number of ${min} or more.`);
@@ -34,7 +38,14 @@ export function QuantityStepper({
     }
     setError("");
     setDraft(String(next));
-    if (next !== value) onChange(next);
+    if (next !== value) {
+      try {
+        if ((await onChange(next)) === false)
+          setDraft(String(savedValue.current));
+      } catch {
+        setDraft(String(savedValue.current));
+      }
+    }
   }
   const remove = min === 0 && value === 1;
   return (

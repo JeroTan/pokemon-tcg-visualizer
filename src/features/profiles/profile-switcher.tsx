@@ -107,7 +107,7 @@ export function ProfileSwitcher({
             </span>
             <span className="truncate normal-case tracking-normal">
               {active.name}
-            </span>
+            </span>{" "}
             <span className="sr-only"> Switch profile</span>
             <CaretDown size={20} className="shrink-0" aria-hidden="true" />
           </Button>

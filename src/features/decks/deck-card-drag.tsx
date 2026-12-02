@@ -60,7 +60,6 @@ export function DeckCardDrag({
         setActive(undefined);
         const card = active.data.current?.card as Card | undefined;
         if (card && over?.id === dropId) {
-          onMessage("");
           onAdd(card);
         } else
           onMessage("No copy added. Drop on Cards in this Deck, or use +.");

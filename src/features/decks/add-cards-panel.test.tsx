@@ -18,6 +18,7 @@ const newBoss = {
 };
 const illegal = { ...oldBoss, id: "old-2", localId: "2", name: "Old Trainer" };
 beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(480);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
   vi.stubGlobal("matchMedia", () => ({
@@ -165,4 +166,141 @@ test("searches with shared filters, keeps reprint-legal Cards visible and search
   expect(within(panel).getByRole("listitem")).toHaveTextContent(
     "Boss's Orders",
   );
+});
+
+test("a paged Catalog opens with summaries, fetches only mounted details and never cascades to page 2", async () => {
+  const pages: number[] = [];
+  const details: string[] = [];
+  const catalog = Array.from({ length: 49 }, (_, index) => ({
+    ...oldBoss,
+    id: `large-${index}`,
+    localId: String(index),
+    name: `Card ${index}`,
+  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith("series/tcgp"))
+        return Response.json({ sets: [] });
+      if (url.pathname.includes("/sets")) return Response.json([]);
+      const id = url.pathname.split("/cards/")[1];
+      if (id) {
+        details.push(id);
+        return id === "large-0"
+          ? Response.json({}, { status: 503 })
+          : Response.json(catalog.find((c) => c.id === id));
+      }
+      const page = Number(url.searchParams.get("pagination:page"));
+      pages.push(page);
+      return Response.json(catalog.slice((page - 1) * 48, page * 48));
+    }),
+  );
+  const { user } = await openEditor();
+  const panel = await screen.findByRole("complementary", { name: "Add cards" });
+  expect(
+    await within(panel).findByRole("link", { name: "Card 0" }),
+  ).toBeVisible();
+  await user.click(within(panel).getByRole("button", { name: "Filters" }));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(pages).toEqual([1]);
+  expect(details.length).toBeLessThan(20);
+  expect(
+    within(panel).queryByText("Cards could not be loaded."),
+  ).not.toBeInTheDocument();
+  expect(within(panel).getByRole("link", { name: "Card 1" })).toBeVisible();
+});
+
+test("pending and failed reprint checks keep unchecked Cards visible and announce failure", async () => {
+  const upstream = fetch;
+  let release!: () => void;
+  const response = new Promise<Response>((resolve) => {
+    release = () => resolve(Response.json({}, { status: 503 }));
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: string) =>
+      new URL(input).searchParams.get("name")?.startsWith("eq:")
+        ? response
+        : upstream(input),
+    ),
+  );
+  const { user } = await openEditor();
+  const panel = await screen.findByRole("complementary", { name: "Add cards" });
+  await waitFor(() =>
+    expect(
+      within(panel).getAllByRole("button", { name: /Increase quantity/ })[0],
+    ).toBeEnabled(),
+  );
+  await user.click(
+    within(panel).getByRole("button", { name: "Legal in Standard" }),
+  );
+  expect(await within(panel).findByText(/Checking legality/)).toBeVisible();
+  expect(within(panel).queryByText(/No cards match/)).not.toBeInTheDocument();
+  release();
+  expect(await within(panel).findAllByText("Unchecked")).not.toHaveLength(0);
+  expect(within(panel).getByRole("link", { name: /Boss/ })).toBeVisible();
+  expect(within(panel).queryByText(/No cards match/)).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Deck check updates" }),
+    ).toHaveTextContent(/could not be checked for legality/),
+  );
+});
+
+test.each([true, false])(
+  "a rejected save reports an alert and restores the saved quantity (desktop=%s)",
+  async (desktop) => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: desktop,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const { user, store, deck } = await openEditor();
+    const panel = await screen.findByRole(
+      desktop ? "complementary" : "dialog",
+      { name: "Add cards" },
+    );
+    const row = await within(panel).findByRole("listitem", {
+      name: "Boss's Orders, swsh2 154",
+    });
+    const plus = within(row).getByRole("button", { name: /Increase quantity/ });
+    await waitFor(() => expect(plus).toBeEnabled());
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(() => {
+      throw new DOMException("Storage full", "QuotaExceededError");
+    });
+    await user.click(plus);
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "The quantity could not be saved",
+    );
+    await waitFor(() =>
+      expect(within(row).getByRole("spinbutton")).toHaveValue(0),
+    );
+    expect(row).toHaveTextContent("In deck: 0");
+    expect((await store.getDeck("ash", deck.id))?.entries).toEqual([]);
+    await user.click(plus);
+    await waitFor(() => expect(row).toHaveTextContent("In deck: 1"));
+  },
+);
+
+test("header toggles closed and search messages do not replay saves or Deck checks", async () => {
+  const { user } = await openEditor();
+  const panel = await screen.findByRole("complementary", { name: "Add cards" });
+  const row = await within(panel).findByRole("listitem", {
+    name: "Boss's Orders, swsh2 154",
+  });
+  const plus = within(row).getByRole("button", { name: /Increase quantity/ });
+  await waitFor(() => expect(plus).toBeEnabled());
+  await user.click(plus);
+  const status = screen.getByRole("status", { name: "Deck check updates" });
+  await waitFor(() => expect(status).toHaveTextContent("now 1 in deck"));
+  await user.type(within(panel).getByRole("searchbox"), "Old Trainer");
+  await waitFor(() => expect(status).toHaveTextContent("1 Cards"));
+  expect(status).not.toHaveTextContent(/Added|Deck checks|Missing Copies/);
+  await user.click(within(panel).getByRole("button", { name: "Filters" }));
+  expect(panel.querySelectorAll("search")).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "Add cards" }));
+  expect(
+    screen.queryByRole("complementary", { name: "Add cards" }),
+  ).not.toBeInTheDocument();
 });

@@ -80,6 +80,12 @@ test("builds a Deck entirely in the panel, including five copies and reprint leg
     exact: true,
   });
   await expect(row).toContainText("NOT OWNED");
+  expect(
+    (await row.getByRole("link").boundingBox())!.height,
+  ).toBeGreaterThanOrEqual(44);
+  await expect(
+    page.getByRole("complementary", { name: "Deck summary" }),
+  ).toHaveCSS("overflow-y", "visible");
   for (let n = 1; n <= 5; n++) {
     await row.getByRole("button", { name: /Increase quantity/ }).click();
     await expect(row).toContainText(`In deck: ${n}`);
@@ -168,10 +174,13 @@ test("375px sheet focuses search, supports keyboard + and offline Inventory snap
     }),
   ).toBeVisible();
   await page.goto(editorUrl);
+  await expect(
+    page.getByRole("button", { name: "Add cards", exact: true }),
+  ).toBeVisible();
+  await context.setOffline(true);
   await page.getByRole("button", { name: "Add cards", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Add cards" });
   await expect(sheet.getByRole("searchbox")).toBeFocused();
-  await context.setOffline(true);
   await sheet.getByRole("button", { name: "My Inventory only" }).click();
   const row = sheet.getByRole("listitem");
   await expect(row).toHaveCount(1);
@@ -206,6 +215,9 @@ test("375px sheet focuses search, supports keyboard + and offline Inventory snap
     page.getByRole("button", { name: "Add cards", exact: true }),
   ).toBeFocused();
   await expect(page.getByText("1/60", { exact: false })).toBeVisible();
+  await expect(page.locator("[data-card-id=swsh2-154]")).toContainText(
+    "Own 2 / 1",
+  );
   await context.setOffline(false);
 });
 
@@ -240,6 +252,11 @@ test("pointer drops add exactly one copy, rapid double drops add two, and keyboa
     await page.mouse.move(drop.x + drop.width / 2, drop.y + 50, { steps: 8 });
     if (check) {
       await expect(target).toHaveAttribute("data-drop-active", "true");
+      const status = page.getByRole("status", { name: "Deck check updates" });
+      await expect(status).toContainText("Dragging");
+      await expect(status).not.toContainText(
+        /Added|Deck checks|Missing Copies/,
+      );
       expect(
         await page
           .locator("[data-drag-preview]")
@@ -257,7 +274,7 @@ test("pointer drops add exactly one copy, rapid double drops add two, and keyboa
     page.getByRole("status", { name: "Deck check updates" }),
   ).toContainText("now 1 in deck");
   // No persistence/quantity wait between the two complete pointer gestures.
-  await drag();
+  await drag(true);
   await drag();
   await expect(row).toContainText("In deck: 3");
   const plus = row.getByRole("button", { name: /Increase quantity/ });
@@ -319,4 +336,55 @@ test("touch gestures on a desktop result handle scroll without starting a drag",
   await row.getByRole("button", { name: /Increase quantity/ }).click();
   await expect(row).toContainText("In deck: 1");
   await cdp.detach();
+});
+
+test("TCGdex errors replace loading and filtered retry never requests newest Sets", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setup(page);
+  let newestRequests = 0;
+  let filteredRequests = 0;
+  await page.route("https://api.tcgdex.net/v2/en/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/sets") && url.searchParams.has("sort:field")) {
+      newestRequests++;
+      return route.fulfill({ status: 503, json: {} });
+    }
+    if (url.pathname.endsWith("/cards")) {
+      if (url.searchParams.get("name") === "Missing") filteredRequests++;
+      return route.fulfill({ status: 503, json: {} });
+    }
+    return route.fallback();
+  });
+  await page.getByRole("button", { name: "Add cards", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Add cards" });
+  await expect(
+    panel.getByText("Cards could not be loaded.", { exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText("Finding Cards…", { exact: true })).toHaveCount(
+    0,
+  );
+  const initialNewest = newestRequests;
+  await panel.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect.poll(() => newestRequests).toBeGreaterThan(initialNewest);
+  await expect(
+    panel.getByText("Cards could not be loaded.", { exact: true }),
+  ).toBeVisible();
+  await panel.getByRole("searchbox").fill("Missing");
+  await expect.poll(() => filteredRequests).toBeGreaterThan(0);
+  await expect(
+    panel.getByText("Cards could not be loaded.", { exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText("Finding Cards…", { exact: true })).toHaveCount(
+    0,
+  );
+  const before = newestRequests;
+  const beforeFiltered = filteredRequests;
+  await panel.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect.poll(() => filteredRequests).toBeGreaterThan(beforeFiltered);
+  await expect(
+    panel.getByText("Cards could not be loaded.", { exact: true }),
+  ).toBeVisible();
+  expect(newestRequests).toBe(before);
 });

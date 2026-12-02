@@ -18,6 +18,7 @@ export function useDeckOwnership(
     queryKey: ["inventory", profileId, "wishlist", ids],
     queryFn: () => store.ownedMap(profileId, ids),
     staleTime: 0,
+    networkMode: "always",
     enabled: ids.length > 0,
   });
   useEffect(() => {

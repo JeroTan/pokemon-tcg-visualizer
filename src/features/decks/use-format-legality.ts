@@ -41,12 +41,15 @@ export function useFormatLegality(
     .filter((card): card is Card => !!card);
   const printings = [...cached, ...queries.flatMap((q) => q.data?.cards ?? [])];
   const pendingEntries = needs.filter(
-    (_, i) => queries[i].isPending || queries[i].isFetching,
+    (_, i) =>
+      !queries[i].isPaused && (queries[i].isPending || queries[i].isFetching),
   );
   const incompleteEntries = needs.filter(
     (_, i) =>
       !queries[i].isFetching &&
-      (queries[i].isError || queries[i].data?.incomplete),
+      (queries[i].isPaused ||
+        queries[i].isError ||
+        queries[i].data?.incomplete),
   );
   const unsettledKeys = new Set(
     [...pendingEntries, ...incompleteEntries].map(key),
@@ -62,6 +65,14 @@ export function useFormatLegality(
       expandedBannedCards,
     ),
     printings,
+    pendingIds: candidates
+      .filter((e) => pendingEntries.some((pending) => key(pending) === key(e)))
+      .map((e) => e.cardId),
+    incompleteIds: candidates
+      .filter((e) =>
+        incompleteEntries.some((incomplete) => key(incomplete) === key(e)),
+      )
+      .map((e) => e.cardId),
     pending: pendingEntries.length > 0,
     error: incompleteEntries.length > 0,
     pendingNames: [...new Set(pendingEntries.map((e) => e.snapshot.name))],

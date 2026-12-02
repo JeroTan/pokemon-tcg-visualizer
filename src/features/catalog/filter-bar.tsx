@@ -16,8 +16,10 @@ export function FilterBar({
   ariaLabel = "Filter the Catalog",
   searchOnly = false,
   hideSearch = false,
+  landmark = true,
 }: {
   ariaLabel?: string;
+  landmark?: boolean;
   searchOnly?: boolean;
   hideSearch?: boolean;
   filters: CardFilters;
@@ -49,9 +51,10 @@ export function FilterBar({
   }, [name, filters, onChange]);
   const change = (patch: Partial<CardFilters>) =>
     onChange({ ...filters, name: name || undefined, ...patch });
+  const Container = landmark ? "search" : "div";
   return (
-    <search
-      aria-label={ariaLabel}
+    <Container
+      aria-label={landmark ? ariaLabel : undefined}
       className={searchOnly ? "catalog-quick-search" : "space-y-4"}
     >
       {!hideSearch && (
@@ -186,6 +189,6 @@ export function FilterBar({
           </Button>
         </>
       )}
-    </search>
+    </Container>
   );
 }
