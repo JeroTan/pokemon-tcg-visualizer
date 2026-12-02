@@ -36,7 +36,7 @@ test("Profiles persist, validate, filter and switch in a responsive app under th
   await expect(page).toHaveURL(/\/pokemon-tcg-visualizer\/#\/inventory$/);
   await page.reload();
   const profileButton = () =>
-    page.getByRole("button", { name: /Active Profile:/ });
+    page.getByRole("button", { name: /Switch profile/ });
   await expect(profileButton()).toContainText("Ash");
   await noHorizontalScroll(page);
 

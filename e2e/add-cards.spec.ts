@@ -137,10 +137,7 @@ test("builds a Deck entirely in the panel, including five copies and reprint leg
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
-  // The Profile switcher label decision is pending with the owner; audit the Deck editor scope.
-  expect(
-    (await new AxeBuilder({ page }).include("#content").analyze()).violations,
-  ).toEqual([]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({
     path: testInfo.outputPath("panel-desktop.png"),
     fullPage: true,
@@ -272,9 +269,7 @@ test("pointer drops add exactly one copy, rapid double drops add two, and keyboa
   await expect(
     page.getByRole("status", { name: "Deck check updates" }),
   ).toContainText("now 4 in deck");
-  expect(
-    (await new AxeBuilder({ page }).include("#content").analyze()).violations,
-  ).toEqual([]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.reload();
   await expect(page.getByText("4/60", { exact: false })).toBeVisible();
 });
