@@ -277,6 +277,9 @@ test("pointer drops add exactly one copy, rapid double drops add two, and keyboa
   await drag(true);
   await drag();
   await expect(row).toContainText("In deck: 3");
+  await expect(
+    page.getByRole("status", { name: "Deck check updates" }),
+  ).toContainText("now 3 in deck");
   const plus = row.getByRole("button", { name: /Increase quantity/ });
   await expect(plus).toBeEnabled();
   await plus.focus();
